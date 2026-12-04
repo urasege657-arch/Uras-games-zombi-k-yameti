@@ -1,0 +1,2922 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Slayer Legend: Pixel Kıyamet RPG (550 Eşya)</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap');
+
+  :root {
+    --bg-dark: #0b0d14;
+    --bg-panel: #141824;
+    --bg-card: #1d2333;
+    --bg-card-hover: #262e42;
+    --border-pixel: #323c57;
+    --border-bright: #53648f;
+    --gold: #ffd43b;
+    --stone: #4dabf7;
+    --soul: #da77f2;
+    --hp: #ff4d4f;
+    --xp: #51cf66;
+    --text-main: #f1f3f5;
+    --text-dim: #8c96b0;
+
+    --r-0: #adb5bd; /* Sıradan */
+    --r-1: #339af0; /* Nadir */
+    --r-2: #be4bdb; /* Epik */
+    --r-3: #fcc419; /* Efsanevi */
+    --r-4: #ff4d4f; /* Mitik */
+    --r-5: #00f5d4; /* Kadim */
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    image-rendering: pixelated;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    background: #06070a;
+    color: var(--text-main);
+    font-family: 'Silkscreen', 'Courier New', monospace;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  #app {
+    width: 100%;
+    max-width: 960px;
+    height: 100%;
+    background: var(--bg-dark);
+    border-left: 2px solid var(--border-pixel);
+    border-right: 2px solid var(--border-pixel);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* 1. COMPACT 2-ROW TOP HUD */
+  .top-hud {
+    background: #0f131f;
+    border-bottom: 2px solid var(--border-pixel);
+    padding: 4px 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    z-index: 10;
+    flex-shrink: 0;
+  }
+
+  .hud-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: nowrap;
+  }
+
+  .res-badge {
+    background: var(--bg-card);
+    border: 1px solid var(--border-pixel);
+    padding: 2px 5px;
+    font-size: 9.5px;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    white-space: nowrap;
+    border-radius: 3px;
+  }
+
+  .res-lv { color: var(--xp); border-color: #21592b; font-weight: bold; }
+  .res-gold { color: var(--gold); border-color: #665214; }
+  .res-stone { color: var(--stone); border-color: #1c496e; }
+  .res-soul { color: var(--soul); border-color: #542361; }
+
+  .hud-btn {
+    background: var(--bg-card);
+    color: var(--text-main);
+    border: 1px solid var(--border-bright);
+    padding: 3px 5px;
+    font-family: inherit;
+    font-size: 8.5px;
+    cursor: pointer;
+    white-space: nowrap;
+    border-radius: 3px;
+  }
+  .hud-btn:hover { background: var(--bg-card-hover); }
+  .hud-btn:active { transform: translateY(1px); }
+  .hud-btn.active { background: #234575; border-color: #74c0fc; color: #fff; }
+  .hud-btn.save-btn { background: #1c4522; border-color: #51cf66; color: #b2f2bb; }
+  .hud-btn.save-btn.saved-flash { background: #2b8a3e; color: #fff; }
+
+  /* 2. BATTLE ARENA */
+  .arena-wrap {
+    position: relative;
+    width: 100%;
+    height: 36%;
+    min-height: 195px;
+    max-height: 295px;
+    border-bottom: 2px solid var(--border-pixel);
+    background: #080a10;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  #gameCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .arena-top-hud {
+    position: absolute;
+    top: 5px;
+    left: 6px;
+    right: 6px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    pointer-events: none;
+    z-index: 4;
+  }
+
+  .hud-box {
+    background: rgba(11, 13, 20, 0.85);
+    border: 1px solid var(--border-pixel);
+    padding: 4px 6px;
+    border-radius: 4px;
+    min-width: 0;
+  }
+
+  .mini-label {
+    font-size: 8px;
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  .bar-outer {
+    width: 100%;
+    height: 5px;
+    background: #06080c;
+    border: 1px solid #2b344d;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    transition: width 0.1s linear;
+  }
+
+  .wave-title {
+    font-size: 9.5px;
+    color: #fff;
+    text-align: center;
+    margin-bottom: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .wave-title.boss {
+    color: #ff6b6b;
+    text-shadow: 0 0 6px #ff0000;
+  }
+
+  /* 5-SKILL BOTTOM DOCK */
+  .skill-bar {
+    position: absolute;
+    bottom: 4px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 5px;
+    z-index: 5;
+  }
+
+  .skill-btn {
+    width: 44px;
+    height: 38px;
+    background: rgba(15, 19, 31, 0.94);
+    border: 1px solid var(--border-bright);
+    color: #fff;
+    font-family: inherit;
+    cursor: pointer;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 1px;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .skill-btn:active { transform: scale(0.95); }
+  .skill-cd {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    background: rgba(0, 0, 0, 0.75);
+    pointer-events: none;
+  }
+  .skill-icon { font-size: 13px; z-index: 1; line-height: 1; }
+  .skill-name { font-size: 6.5px; z-index: 1; margin-top: 2px; line-height: 1; white-space: nowrap; }
+
+  /* 3. FIVE SEPARATE NAVIGATION TABS */
+  .nav-tabs {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    background: #0f131f;
+    border-bottom: 2px solid var(--border-pixel);
+    flex-shrink: 0;
+  }
+
+  .tab-btn {
+    background: transparent;
+    border: none;
+    border-right: 1px solid var(--border-pixel);
+    color: var(--text-dim);
+    font-family: inherit;
+    font-size: 8.5px;
+    padding: 6px 2px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+  }
+  .tab-btn:last-child { border-right: none; }
+  .tab-btn:hover { background: #181e30; color: #fff; }
+  .tab-btn.active {
+    background: var(--bg-panel);
+    color: var(--gold);
+    box-shadow: inset 0 -2px 0 var(--gold);
+  }
+
+  .tab-ico { font-size: 13px; line-height: 1; }
+  .badge-count {
+    background: #ff4d4f;
+    color: #fff;
+    font-size: 7.5px;
+    padding: 0 3px;
+    border-radius: 2px;
+  }
+
+  /* 4. PANEL BODY */
+  .panel-body {
+    flex: 1;
+    background: var(--bg-panel);
+    overflow-y: auto;
+    padding: 8px;
+    min-height: 0;
+  }
+
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+
+  .sub-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 7px;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .mult-group { display: flex; gap: 4px; }
+
+  /* STATS TAB */
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+    gap: 6px;
+  }
+
+  .stat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-pixel);
+    padding: 7px 9px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-radius: 4px;
+  }
+
+  .stat-info h4 { margin: 0 0 2px 0; font-size: 10.5px; color: #fff; }
+  .stat-info p { margin: 0; font-size: 9px; color: var(--text-dim); }
+  .stat-val { color: var(--xp); font-weight: bold; }
+
+  .action-btn {
+    background: #214a28;
+    border: 1px solid #51cf66;
+    color: #fff;
+    font-family: inherit;
+    font-size: 8.5px;
+    padding: 5px 7px;
+    cursor: pointer;
+    min-width: 74px;
+    text-align: center;
+    border-radius: 3px;
+  }
+  .action-btn:hover:not(:disabled) { background: #2b6134; }
+  .action-btn:disabled {
+    background: #191d2b;
+    border-color: #2f3852;
+    color: #5c6782;
+    cursor: not-allowed;
+  }
+  .action-btn.gold-btn { background: #543f0f; border-color: var(--gold); color: var(--gold); }
+  .action-btn.blue-btn { background: #163959; border-color: var(--stone); color: #a5d8ff; }
+  .action-btn.red-btn  { background: #571719; border-color: #ff6b6b; color: #ffc9c9; }
+
+  /* HERO PROFILE TAB */
+  .hero-sheet {
+    display: grid;
+    grid-template-columns: 145px 1fr;
+    gap: 8px;
+  }
+  @media (max-width: 560px) {
+    .hero-sheet { grid-template-columns: 1fr; }
+  }
+  .hero-portrait-card {
+    background: radial-gradient(circle, #242d47 0%, #101420 100%);
+    border: 2px solid var(--border-bright);
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+  }
+  .summary-table {
+    background: var(--bg-card);
+    border: 1px solid var(--border-pixel);
+    padding: 8px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    font-size: 9.5px;
+    border-radius: 4px;
+  }
+  .sum-row {
+    display: flex;
+    justify-content: space-between;
+    border-bottom: 1px dashed #2c354d;
+    padding-bottom: 3px;
+  }
+
+  /* EQUIPMENT TAB (10 SLOTS + 550 ITEMS) */
+  .equip-layout {
+    display: grid;
+    grid-template-columns: 252px 1fr;
+    gap: 8px;
+  }
+  @media (max-width: 680px) {
+    .equip-layout { grid-template-columns: 1fr; }
+  }
+
+  .paperdoll-box {
+    background: var(--bg-card);
+    border: 1px solid var(--border-pixel);
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    border-radius: 4px;
+  }
+
+  .paperdoll-grid {
+    display: grid;
+    grid-template-columns: 48px 110px 48px;
+    grid-template-rows: repeat(5, 48px);
+    gap: 4px;
+    align-items: center;
+    justify-items: center;
+    margin-top: 4px;
+  }
+
+  .hero-preview-frame {
+    grid-column: 2;
+    grid-row: 1 / 6;
+    width: 106px;
+    height: 252px;
+    background: radial-gradient(circle at center, #252e47 0%, #111521 100%);
+    border: 1px solid var(--border-bright);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+  }
+
+  .slot-box {
+    width: 48px;
+    height: 48px;
+    background: #111521;
+    border: 2px solid var(--border-pixel);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+    border-radius: 3px;
+  }
+  .slot-box:hover { border-color: #fff; }
+  .slot-box.selected { box-shadow: 0 0 0 2px #fff; }
+
+  .slot-tag {
+    position: absolute;
+    bottom: 1px;
+    left: 2px;
+    font-size: 6.5px;
+    color: var(--text-dim);
+    background: rgba(0,0,0,0.75);
+    padding: 0 2px;
+  }
+
+  .slot-lv {
+    position: absolute;
+    top: 1px;
+    right: 2px;
+    font-size: 7.5px;
+    color: var(--gold);
+    background: rgba(0,0,0,0.78);
+    padding: 0 2px;
+  }
+
+  .slot-tier {
+    position: absolute;
+    top: 1px;
+    left: 2px;
+    font-size: 6.5px;
+    color: #cbd5e1;
+    background: rgba(0,0,0,0.65);
+    padding: 0 2px;
+  }
+
+  .inv-right {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .inspector-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-bright);
+    padding: 7px 9px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    border-radius: 4px;
+  }
+
+  .inspector-main { display: flex; align-items: center; gap: 8px; }
+  .inspector-actions { display: flex; gap: 5px; flex-wrap: wrap; }
+
+  .inv-grid {
+    background: #101420;
+    border: 1px solid var(--border-pixel);
+    padding: 6px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
+    gap: 5px;
+    max-height: 205px;
+    overflow-y: auto;
+    border-radius: 4px;
+  }
+
+  /* CHEST TAB */
+  .chest-arena {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .chest-stage {
+    background: radial-gradient(circle, #2a2438 0%, #111420 100%);
+    border: 2px solid var(--gold);
+    padding: 10px 14px;
+    text-align: center;
+    width: 100%;
+    max-width: 520px;
+    border-radius: 4px;
+  }
+
+  .chest-shake { animation: shakeChest 0.35s ease-in-out; }
+  @keyframes shakeChest {
+    0%, 100% { transform: rotate(0deg) scale(1); }
+    25% { transform: rotate(-8deg) scale(1.08); }
+    50% { transform: rotate(8deg) scale(1.12); }
+    75% { transform: rotate(-5deg) scale(1.05); }
+  }
+
+  .loot-reveal-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+    gap: 6px;
+    width: 100%;
+  }
+
+  .loot-card {
+    background: var(--bg-card);
+    border: 2px solid var(--border-pixel);
+    padding: 6px 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    border-radius: 4px;
+    animation: popIn 0.22s ease-out backwards;
+  }
+  @keyframes popIn {
+    from { opacity: 0; transform: scale(0.6); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  /* HIGH-RARITY GLOW EFFECTS (EFSANEVİ, MİTİK, KADİM) */
+  .glow-legendary {
+    box-shadow: 0 0 12px rgba(252, 196, 25, 0.55), inset 0 0 8px rgba(252, 196, 25, 0.3);
+  }
+  .glow-mythic {
+    box-shadow: 0 0 14px rgba(255, 77, 79, 0.65), inset 0 0 10px rgba(255, 77, 79, 0.35);
+  }
+  .glow-ancient {
+    animation: ancientPulse 1.3s infinite alternate ease-in-out;
+    background: linear-gradient(145deg, #162b33 0%, #2a2414 100%);
+  }
+  @keyframes ancientPulse {
+    from { box-shadow: 0 0 10px #00f5d4, inset 0 0 6px #ffd43b; border-color: #00f5d4; }
+    to   { box-shadow: 0 0 20px #ffd43b, inset 0 0 12px #00f5d4; border-color: #ffd43b; }
+  }
+
+  /* COMPANIONS TAB */
+  .pet-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
+    gap: 8px;
+  }
+
+  .pet-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-pixel);
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 6px;
+    border-radius: 4px;
+  }
+  .pet-card.deployed {
+    border-color: var(--xp);
+    box-shadow: inset 0 0 10px rgba(81, 207, 102, 0.14);
+  }
+  .pet-header { display: flex; align-items: center; gap: 8px; }
+  .pet-preview {
+    width: 48px; height: 48px;
+    background: #101420;
+    border: 1px solid var(--border-bright);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    border-radius: 4px;
+  }
+
+  /* 6 RARITY BORDER & TEXT CLASSES */
+  .r-0 { border-color: var(--r-0) !important; }
+  .r-1 { border-color: var(--r-1) !important; }
+  .r-2 { border-color: var(--r-2) !important; }
+  .r-3 { border-color: var(--r-3) !important; }
+  .r-4 { border-color: var(--r-4) !important; }
+  .r-5 { border-color: var(--r-5) !important; box-shadow: 0 0 8px rgba(0, 245, 212, 0.55); }
+
+  .t-0 { color: var(--r-0); }
+  .t-1 { color: var(--r-1); }
+  .t-2 { color: var(--r-2); }
+  .t-3 { color: var(--r-3); }
+  .t-4 { color: var(--r-4); }
+  .t-5 { color: var(--r-5); text-shadow: 0 0 6px rgba(0, 245, 212, 0.6); }
+
+  /* TOAST & CUSTOM MODAL */
+  #toast {
+    position: absolute;
+    bottom: 48px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15, 19, 31, 0.96);
+    border: 1px solid var(--gold);
+    color: #fff;
+    padding: 5px 10px;
+    font-size: 9.5px;
+    z-index: 60;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.18s;
+    white-space: nowrap;
+    border-radius: 3px;
+  }
+  #toast.show { opacity: 1; }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.82);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    background: var(--bg-panel);
+    border: 2px solid var(--border-bright);
+    padding: 14px;
+    max-width: 310px;
+    width: 100%;
+    text-align: center;
+    border-radius: 4px;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- 1. COMPACT 2-ROW TOP HUD -->
+  <div class="top-hud">
+    <div class="hud-row">
+      <div class="res-badge res-lv">SV.<span id="hudLv">1</span></div>
+      <div class="res-badge res-gold">🪙 <span id="hudGold">0</span></div>
+      <div class="res-badge res-stone">💎 <span id="hudStone">0</span></div>
+      <div class="res-badge res-soul">🔮 <span id="hudSoul">0</span></div>
+    </div>
+    <div class="hud-row">
+      <button class="hud-btn active" id="btnAutoSkill" onclick="toggleAutoSkill()">OTO: AÇIK</button>
+      <button class="hud-btn" id="btnSpeed" onclick="cycleSpeed()">HIZ: 1.5x</button>
+      <button class="hud-btn active" id="btnSound" onclick="toggleSound()">SES: AÇIK</button>
+      <button class="hud-btn save-btn" id="btnManualSave" onclick="manualSave()">💾 KAYDET</button>
+      <button class="hud-btn" onclick="openResetModal()" title="Oyunu Sıfırla">↺</button>
+    </div>
+  </div>
+
+  <!-- 2. 2D PIXEL BATTLE ARENA -->
+  <div class="arena-wrap">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- NON-OVERLAPPING 2-COLUMN HUD -->
+    <div class="arena-top-hud">
+      <div class="hud-box">
+        <div class="mini-label"><span>CAN</span><span id="hudHpText">165/165</span></div>
+        <div class="bar-outer"><div class="bar-fill" id="hudHpBar" style="width:100%;background:var(--hp);"></div></div>
+        <div class="mini-label" style="margin-top:3px;"><span>TP</span><span id="hudXpText">0%</span></div>
+        <div class="bar-outer"><div class="bar-fill" id="hudXpBar" style="width:0%;background:var(--xp);"></div></div>
+      </div>
+
+      <div class="hud-box">
+        <div class="wave-title" id="waveTitle">DALGA 1</div>
+        <div class="bar-outer"><div class="bar-fill" id="waveBar" style="width:0%;background:#ffa94d;"></div></div>
+        <div class="mini-label" style="margin-top:3px;color:var(--gold);">
+          <span id="waveSub">0/0</span>
+          <span>GÜÇ: <strong id="hudPower">0</strong></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="skill-bar" id="skillBar"></div>
+    <div id="toast">Kaydedildi</div>
+  </div>
+
+  <!-- 3. FIVE SEPARATE NAVIGATION TABS -->
+  <div class="nav-tabs">
+    <button class="tab-btn active" data-tab="stats" onclick="switchTab('stats')">
+      <span class="tab-ico">⚡</span><span>ÖZELLİK</span>
+    </button>
+    <button class="tab-btn" data-tab="hero" onclick="switchTab('hero')">
+      <span class="tab-ico">🧙</span><span>KAHRAMAN</span>
+    </button>
+    <button class="tab-btn" data-tab="equip" onclick="switchTab('equip')">
+      <span class="tab-ico">🛡️</span><span>EŞYALAR <span class="badge-count" id="invBadge">0</span></span>
+    </button>
+    <button class="tab-btn" data-tab="chest" onclick="switchTab('chest')">
+      <span class="tab-ico">📦</span><span>SANDIK <span class="badge-count" id="chestBadge">1</span></span>
+    </button>
+    <button class="tab-btn" data-tab="pets" onclick="switchTab('pets')">
+      <span class="tab-ico">🐾</span><span>YOLDAŞ</span>
+    </button>
+  </div>
+
+  <!-- 4. PANEL BODY -->
+  <div class="panel-body">
+    <!-- TAB 1: ÖZELLİK -->
+    <div class="tab-pane active" id="tab-stats">
+      <div class="sub-toolbar">
+        <div style="font-size:10px;color:var(--text-dim);">Özelliklerini altınla güçlendir:</div>
+        <div class="mult-group">
+          <button class="hud-btn active" id="mult1" onclick="setBuyMult(1)">x1</button>
+          <button class="hud-btn" id="mult10" onclick="setBuyMult(10)">x10</button>
+          <button class="hud-btn" id="multMax" onclick="setBuyMult('MAX')">MAX</button>
+        </div>
+      </div>
+      <div class="stat-grid" id="statGrid"></div>
+    </div>
+
+    <!-- TAB 2: KAHRAMAN -->
+    <div class="tab-pane" id="tab-hero">
+      <div class="hero-sheet">
+        <div class="hero-portrait-card">
+          <canvas id="heroSheetCanvas" width="120" height="175"></canvas>
+          <div style="font-size:11px;color:var(--gold);margin-top:4px;">SEVİYE <span id="sheetLv">1</span> AVCISI</div>
+          <div style="font-size:8.5px;color:var(--r-5);margin-top:2px;">Koleksiyon: <span id="heroDiscoveredText">0</span>/550</div>
+        </div>
+        <div>
+          <div style="font-size:10px;color:var(--gold);margin-bottom:5px;">TOPLAM SAVAŞ İSTATİSTİKLERİ</div>
+          <div class="summary-table" id="heroSummaryTable"></div>
+          <div style="font-size:10px;color:var(--stone);margin:8px 0 4px 0;">AKTİF YETENEKLER</div>
+          <div style="font-size:8.5px;color:var(--text-dim);line-height:1.5;background:var(--bg-card);padding:6px;border:1px solid var(--border-pixel);border-radius:4px;">
+            🌪️ <strong>Kasırga:</strong> Yakındaki zombilere alan kılıç darbesi vurur.<br>
+            ⚡ <strong>Yıldırım:</strong> 4 zombiye yüksek kritik yıldırım indirir.<br>
+            🏹 <strong>Ok Yağmuru:</strong> Gökyüzünden 8 keskin ok yağdırır.<br>
+            🔥 <strong>Nara:</strong> Saldırı hızını ve kritik şansını artırır.<br>
+            🛡️ <strong>Kalkan:</strong> Zombileri geri iter ve sersemletir.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: EŞYALAR (10 SLOTS & 550 UNIQUE ITEMS) -->
+    <div class="tab-pane" id="tab-equip">
+      <div class="equip-layout">
+        <div class="paperdoll-box">
+          <div style="font-size:9px;color:var(--gold);">KUŞANILAN 10 EKİPMAN</div>
+          <div class="paperdoll-grid">
+            <div class="slot-box" id="slot-kask" onclick="selectSlot('kask')"></div>
+            <div class="hero-preview-frame">
+              <canvas id="previewCanvas" width="104" height="210"></canvas>
+              <div style="font-size:7.5px;color:var(--text-dim);">CANLI GÖRÜNÜM</div>
+            </div>
+            <div class="slot-box" id="slot-bileklik" onclick="selectSlot('bileklik')"></div>
+
+            <div class="slot-box" id="slot-gogusluk" onclick="selectSlot('gogusluk')"></div>
+            <div class="slot-box" id="slot-eldiven" onclick="selectSlot('eldiven')"></div>
+
+            <div class="slot-box" id="slot-kilic" onclick="selectSlot('kilic')"></div>
+            <div class="slot-box" id="slot-kalkan" onclick="selectSlot('kalkan')"></div>
+
+            <div class="slot-box" id="slot-balta" onclick="selectSlot('balta')"></div>
+            <div class="slot-box" id="slot-yay" onclick="selectSlot('yay')"></div>
+
+            <div class="slot-box" id="slot-pantolon" onclick="selectSlot('pantolon')"></div>
+            <div class="slot-box" id="slot-bot" onclick="selectSlot('bot')"></div>
+          </div>
+        </div>
+
+        <div class="inv-right">
+          <div class="inspector-card" id="inspectorCard">
+            <div style="font-size:9.5px;color:var(--text-dim);">Özelliklerini görmek için bir eşya seç.</div>
+          </div>
+
+          <div class="sub-toolbar" style="margin-bottom:0;">
+            <div style="font-size:9px;">
+              ÇANTA (<span id="invCountText">0</span>/80) •
+              <span style="color:var(--r-5);">Keşfedilen: <strong id="discoveredCountText">0</strong> / 550</span>
+            </div>
+            <div style="display:flex;gap:5px;">
+              <button class="action-btn blue-btn" onclick="equipAllBest()">EN İYİLERİ KUŞAN</button>
+              <button class="action-btn red-btn" onclick="salvageUnused()">FAZLALARI ERİT</button>
+            </div>
+          </div>
+
+          <div class="inv-grid" id="invGrid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: SANDIK -->
+    <div class="tab-pane" id="tab-chest">
+      <div class="chest-arena">
+        <div class="chest-stage">
+          <canvas id="chestCanvas" width="84" height="68"></canvas>
+          <div style="font-size:11.5px;color:var(--gold);margin-top:3px;">HAZİNE SANDIĞI: <span id="chestCountLarge">1</span> ADET</div>
+          <div style="font-size:8.5px;color:var(--text-dim);margin:3px 0 6px 0;line-height:1.4;">
+            Her sandıktan <strong style="color:#fff;">2 ile 8 arasında</strong> eşya çıkar!<br>
+            Oranlar: <span class="t-0">Sıradan %62</span> • <span class="t-1">Nadir %24</span> • <span class="t-2">Epik %9.5</span> • <span class="t-3">Efsanevi %3.4</span> • <span class="t-4">Mitik %0.95</span> • <span class="t-5">Kadim %0.15</span>
+          </div>
+          <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
+            <button class="action-btn gold-btn" id="btnOpenChest" onclick="openChest()" style="padding:7px 14px;font-size:10.5px;">
+              SANDIK AÇ (1)
+            </button>
+            <button class="action-btn blue-btn" id="btnBuyChest" onclick="buyChestWithGold()" style="padding:7px 12px;font-size:9.5px;">
+              SANDIK AL (<span id="chestBuyCost">250</span> 🪙)
+            </button>
+          </div>
+        </div>
+
+        <div style="font-size:10px;color:var(--xp);display:none;" id="lootSummary"></div>
+        <div class="loot-reveal-grid" id="lootRevealGrid"></div>
+      </div>
+    </div>
+
+    <!-- TAB 5: YOLDAŞ -->
+    <div class="tab-pane" id="tab-pets">
+      <div class="sub-toolbar">
+        <div style="font-size:9.5px;color:var(--text-dim);">En fazla <strong style="color:var(--xp);">3 Yoldaş</strong> sahada savaşır.</div>
+        <div style="font-size:9.5px;color:var(--soul);">Aktif: <span id="activePetCount">0</span>/3</div>
+      </div>
+      <div class="pet-grid" id="petGrid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- CUSTOM RESET MODAL -->
+<div class="modal-backdrop" id="resetModal">
+  <div class="modal-box">
+    <div style="font-size:11px;color:#ff6b6b;margin-bottom:8px;">İLERLEMEYİ SIFIRLA?</div>
+    <div style="font-size:9px;color:var(--text-dim);margin-bottom:12px;line-height:1.4;">
+      Tüm kahraman seviyelerin, 550 eşya koleksiyonun ve yoldaşların silinecek. Emin misin?
+    </div>
+    <div style="display:flex;justify-content:center;gap:8px;">
+      <button class="action-btn" onclick="closeResetModal()">VAZGEÇ</button>
+      <button class="action-btn red-btn" onclick="confirmResetGame()">SIFIRLA</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ==========================================================================
+   1. RETRO WEB AUDIO SYNTH ENGINE
+   ========================================================================== */
+const SoundFX = (() => {
+  let ctx = null;
+  let enabled = true;
+
+  function ensure() {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) ctx = new AC();
+    }
+    if (ctx && ctx.state === 'suspended') ctx.resume();
+  }
+
+  function tone(freq, type, dur, vol = 0.07, slide = 0) {
+    if (!enabled) return;
+    try {
+      ensure();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (slide !== 0) osc.frequency.exponentialRampToValueAtTime(Math.max(20, freq + slide), now + dur);
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur);
+    } catch (e) {}
+  }
+
+  return {
+    setEnabled: (v) => { enabled = v; },
+    isEnabled: () => enabled,
+    slash: () => tone(320, 'sawtooth', 0.08, 0.045, -180),
+    axe: () => tone(160, 'square', 0.1, 0.05, -90),
+    bow: () => tone(580, 'triangle', 0.07, 0.05, -260),
+    crit: () => tone(700, 'triangle', 0.09, 0.07, 220),
+    block: () => tone(240, 'square', 0.06, 0.045, 80),
+    zombieDie: () => tone(120, 'sawtooth', 0.09, 0.04, -70),
+    skill: () => { tone(440, 'square', 0.11, 0.06, 280); tone(660, 'triangle', 0.15, 0.06, 240); },
+    chest: () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, 'triangle', 0.14, 0.08), i * 55)),
+    rareDrop: () => [659, 880, 1174, 1567].forEach((f, i) => setTimeout(() => tone(f, 'sine', 0.22, 0.09), i * 65)),
+    levelUp: () => [440, 554, 659, 880].forEach((f, i) => setTimeout(() => tone(f, 'square', 0.13, 0.06), i * 55)),
+    click: () => tone(520, 'triangle', 0.035, 0.035)
+  };
+})();
+
+/* ==========================================================================
+   2. 550 UNIQUE ITEMS GENERATOR (10 SLOTS x 55 MODELS) + 6 STRICT RARITIES
+   ========================================================================== */
+const SLOTS = {
+  kilic:    { key: 'kilic',    name: 'Kılıç',    stat: 'atk',     statLabel: 'Yakın Sld.',  base: 14 },
+  balta:    { key: 'balta',    name: 'Balta',    stat: 'critDmg', statLabel: 'Kritik Hsr%', base: 18 },
+  yay:      { key: 'yay',      name: 'Yay',      stat: 'bowAtk',  statLabel: 'Ok Hasarı',   base: 13 },
+  kalkan:   { key: 'kalkan',   name: 'Kalkan',   stat: 'def',     statLabel: 'Zırh/Blok',   base: 8  },
+  kask:     { key: 'kask',     name: 'Kask',     stat: 'hp',      statLabel: 'Maks Can',    base: 55 },
+  gogusluk: { key: 'gogusluk', name: 'Göğüslük', stat: 'hp',      statLabel: 'Maks Can',    base: 85 },
+  eldiven:  { key: 'eldiven',  name: 'Eldiven',  stat: 'atkSpd',  statLabel: 'Sld. Hızı%',  base: 6  },
+  bileklik: { key: 'bileklik', name: 'Bileklik', stat: 'crit',    statLabel: 'Kritik %',    base: 3.5},
+  pantolon: { key: 'pantolon', name: 'Pantolon', stat: 'def',     statLabel: 'Zırh',        base: 6  },
+  bot:      { key: 'bot',      name: 'Bot',      stat: 'regen',   statLabel: 'Can Yenile',  base: 4  }
+};
+
+const SLOT_ORDER = ['kask', 'gogusluk', 'kilic', 'balta', 'yay', 'kalkan', 'eldiven', 'bileklik', 'pantolon', 'bot'];
+const ITEMS_PER_SLOT = 55; // 10 * 55 = 550 unique items
+
+// Strict Drop Rates: Sıradan %62, Nadir %24, Epik %9.5, Efsanevi %3.4, Mitik %0.95, Kadim %0.15
+const RARITIES = [
+  { id: 0, name: 'Sıradan',  mult: 1.0,  color: '#adb5bd', weight: 62.0  },
+  { id: 1, name: 'Nadir',    mult: 1.65, color: '#339af0', weight: 24.0  },
+  { id: 2, name: 'Epik',     mult: 2.75, color: '#be4bdb', weight: 9.5   },
+  { id: 3, name: 'Efsanevi', mult: 4.6,  color: '#fcc419', weight: 3.4   },
+  { id: 4, name: 'Mitik',    mult: 7.8,  color: '#ff4d4f', weight: 0.95  },
+  { id: 5, name: 'Kadim',    mult: 14.0, color: '#00f5d4', weight: 0.15  }
+];
+
+// 55 Progressive Material/Theme Tiers for Authentic Turkish Names & Custom Pixel Color Palettes
+const TIER_THEMES = [
+  { adj: 'Paslı',          main: '#7f8c8d', trim: '#95a5a6', edge: '#bdc3c7', gem: null },
+  { adj: 'Yıpranmış',      main: '#6d4c41', trim: '#8d6e63', edge: '#bcaaa4', gem: null },
+  { adj: 'Köylü',          main: '#8d6e63', trim: '#a1887f', edge: '#d7ccc8', gem: null },
+  { adj: 'Acemi',          main: '#546e7a', trim: '#78909c', edge: '#cfd8dc', gem: null },
+  { adj: 'Bakır',          main: '#b87333', trim: '#d98a4e', edge: '#f3b584', gem: null },
+  { adj: 'Bronz',          main: '#a97142', trim: '#cd7f32', edge: '#e6a15c', gem: null },
+  { adj: 'Sert Deri',      main: '#6f4e37', trim: '#9c6f44', edge: '#c89d7c', gem: null },
+  { adj: 'Ham Demir',      main: '#6c757d', trim: '#adb5bd', edge: '#dee2e6', gem: null },
+  { adj: 'Dövme Demir',    main: '#495057', trim: '#868e96', edge: '#ced4da', gem: '#74c0fc' },
+  { adj: 'Kuzey Çeliği',   main: '#748cab', trim: '#a3cef1', edge: '#e7ecef', gem: '#4dabf7' },
+  { adj: 'Avcı',           main: '#386641', trim: '#6a994e', edge: '#a7c957', gem: '#ffd43b' },
+  { adj: 'Korsan',         main: '#3d405b', trim: '#e07a5f', edge: '#f4f1de', gem: '#ffd43b' },
+  { adj: 'Muhafız',        main: '#2b59c3', trim: '#5c80bc', edge: '#d0ebff', gem: '#74c0fc' },
+  { adj: 'Kömür Karası',   main: '#2b2d42', trim: '#4a4e69', edge: '#9a8c98', gem: '#ff6b6b' },
+  { adj: 'Gümüş',          main: '#adb5bd', trim: '#e9ecef', edge: '#ffffff', gem: '#339af0' },
+  { adj: 'Kemik Kıran',    main: '#d6ccc2', trim: '#edede9', edge: '#ffffff', gem: '#fa5252' },
+  { adj: 'Orman Ruhu',     main: '#2d6a4f', trim: '#52b788', edge: '#b7e4c7', gem: '#95d5b2' },
+  { adj: 'Zehirli',        main: '#3b6e22', trim: '#70e000', edge: '#ccff33', gem: '#9ef01a' },
+  { adj: 'Buzul',          main: '#0077b6', trim: '#48cae4', edge: '#caf0f8', gem: '#90e0ef' },
+  { adj: 'Kum Fırtınası',  main: '#c9a227', trim: '#e9c46a', edge: '#fefae0', gem: '#f4a261' },
+  { adj: 'Şövalye',        main: '#5c677d', trim: '#979dac', edge: '#f8f9fa', gem: '#339af0' },
+  { adj: 'Kızıl Kum',      main: '#9e2a2b', trim: '#e09f3e', edge: '#fff3b0', gem: '#ff922b' },
+  { adj: 'Zümrüt',         main: '#1b4332', trim: '#40916c', edge: '#95d5b2', gem: '#51cf66' },
+  { adj: 'Safir',          main: '#1d3557', trim: '#457b9d', edge: '#a8dadc', gem: '#339af0' },
+  { adj: 'Ametist',        main: '#3c096c', trim: '#7b2cbf', edge: '#e0aaff', gem: '#be4bdb' },
+  { adj: 'Yakut',          main: '#641220', trim: '#a71e34', edge: '#ff758f', gem: '#ff4d4f' },
+  { adj: 'Topaz',          main: '#99582a', trim: '#f77f00', edge: '#fcbf49', gem: '#ffd43b' },
+  { adj: 'Obsidyen',       main: '#161a1d', trim: '#343a40', edge: '#6c757d', gem: '#e03131' },
+  { adj: 'Altın',          main: '#d97706', trim: '#fbbf24', edge: '#fef3c7', gem: '#ff6b6b' },
+  { adj: 'Fırtına',        main: '#1e6091', trim: '#34a0a4', edge: '#b5e48c', gem: '#4dabf7' },
+  { adj: 'Karanlık Ay',    main: '#240046', trim: '#5a189a', edge: '#c77dff', gem: '#e0aaff' },
+  { adj: 'Güneş Muhafızı', main: '#e85d04', trim: '#faa307', edge: '#ffea00', gem: '#fff3bf' },
+  { adj: 'Kanlı',          main: '#590d22', trim: '#a4133c', edge: '#ff4d6d', gem: '#ffccd5' },
+  { adj: 'Rünlü',          main: '#1b263b', trim: '#415a77', edge: '#778da9', gem: '#00f5d4' },
+  { adj: 'Mithril',        main: '#4ea8de', trim: '#80ffdb', edge: '#ffffff', gem: '#64dfdf' },
+  { adj: 'Gölge',          main: '#10002b', trim: '#3c096c', edge: '#9d4edd', gem: '#e0aaff' },
+  { adj: 'Lav',            main: '#370617', trim: '#9d0208', edge: '#f48c06', gem: '#ffba08' },
+  { adj: 'Yıldırım',       main: '#03045e', trim: '#0096c7', edge: '#ffd60a', gem: '#ffee32' },
+  { adj: 'Kristal',        main: '#48bfe3', trim: '#80ffdb', edge: '#f8f9fa', gem: '#ff70a6' },
+  { adj: 'Vampir',         main: '#2b0909', trim: '#800f2f', edge: '#ff758f', gem: '#ff0a54' },
+  { adj: 'Paladin',        main: '#b08968', trim: '#ffd166', edge: '#ffffff', gem: '#06d6a0' },
+  { adj: 'Ölüm Şövalyesi', main: '#1a1b1e', trim: '#2b8a3e', edge: '#69db7c', gem: '#a9e34b' },
+  { adj: 'Anka Kuşu',      main: '#9b2226', trim: '#ee9b00', edge: '#e9d8a6', gem: '#ff9e00' },
+  { adj: 'Ejderha Pulu',   main: '#6a040f', trim: '#d00000', edge: '#ffba08', gem: '#ffdd00' },
+  { adj: 'Hiçlik',         main: '#120024', trim: '#480ca8', edge: '#f72585', gem: '#4cc9f0' },
+  { adj: 'Titan',          main: '#3d348b', trim: '#7678ed', edge: '#f7b801', gem: '#f18701' },
+  { adj: 'İblis Lordu',    main: '#250902', trim: '#640d14', edge: '#ad2831', gem: '#ff9f1c' },
+  { adj: 'Melek',          main: '#ced4da', trim: '#ffd43b', edge: '#ffffff', gem: '#74c0fc' },
+  { adj: 'Samuray',        main: '#4a0e0e', trim: '#c92a2a', edge: '#ffd43b', gem: '#fff3bf' },
+  { adj: 'Kıyamet',        main: '#1c1917', trim: '#b91c1c', edge: '#f59e0b', gem: '#fef08a' },
+  { adj: 'Kozmik',         main: '#0b132b', trim: '#3a506b', edge: '#5bc0be', gem: '#ff6b6b' },
+  { adj: 'Yıldız Işığı',   main: '#1d1e2c', trim: '#6b4e71', edge: '#f5cb5c', gem: '#00f5d4' },
+  { adj: 'Ebedi',          main: '#003566', trim: '#00b4d8', edge: '#ffd60a', gem: '#90e0ef' },
+  { adj: 'İlahi',          main: '#7f4f24', trim: '#ffd43b', edge: '#ffffff', gem: '#00f5d4' },
+  { adj: 'Kadim Ejderha',  main: '#091e26', trim: '#00f5d4', edge: '#ffd43b', gem: '#ff4d4f' }
+];
+
+const SLOT_NOUNS = {
+  kilic:    ['Kama', 'Kısa Kılıç', 'Uzun Kılıç', 'Pala', 'Kılıç', 'Süvari Kılıcı', 'Büyük Kılıç', 'Katana', 'Kıyamet Kılıcı'],
+  balta:    ['Nacak', 'El Baltası', 'Savaş Baltası', 'Yarma Baltası', 'Çift Balta', 'Hilal Balta', 'İnfaz Baltası', 'Kıyamet Baltası'],
+  yay:      ['Kısa Yay', 'Avcı Yayı', 'Uzun Yay', 'Kompozit Yay', 'Elven Yayı', 'Gölge Yayı', 'Fırtına Yayı', 'Ejderha Yayı'],
+  kalkan:   ['Yuvarlak Kalkan', 'Ahşap Kalkan', 'Kule Kalkan', 'Şövalye Kalkanı', 'Savaş Kalkanı', 'Aegis Kalkanı', 'Ejderha Kalkanı'],
+  kask:     ['Başlık', 'Kukuleta', 'Deri Miğfer', 'Burunlu Miğfer', 'Şövalye Miğferi', 'Boynuzlu Miğfer', 'Savaş Tacı', 'Lord Miğferi'],
+  gogusluk: ['Tunik', 'Yelek', 'Deri Zırh', 'Zincir Zırh', 'Plaka Zırh', 'Şövalye Zırhı', 'Savaş Göğüslüğü', 'Ejderha Zırhı'],
+  eldiven:  ['Sargı', 'Deri Eldiven', 'Zincir Eldiven', 'Zırhlı Eldiven', 'Pençe Eldiven', 'Savaş Eldiveni', 'Lord Eldiveni'],
+  bileklik: ['Bilezik', 'Halka', 'Kolluk', 'Rün Bileklik', 'Mücevher Bileklik', 'Tılsım Bileklik', 'Kadim Bileklik'],
+  pantolon: ['Pantolon', 'Dizlik', 'Tozluk', 'Zincir Pantolon', 'Zırhlı Pantolon', 'Savaş Tozluğu', 'Lord Pantolonu'],
+  bot:      ['Çarık', 'Çizme', 'Deri Bot', 'Demir Bot', 'Süvari Çizmesi', 'Sabaton Bot', 'Kanatlı Bot', 'Kadim Çizme']
+};
+
+// Build 550 Unique Items Programmatically with Distinct Names, Shapes & Palettes
+const ITEM_STYLES = {};
+for (const slot of SLOT_ORDER) {
+  ITEM_STYLES[slot] = [];
+  const nouns = SLOT_NOUNS[slot];
+  for (let i = 0; i < ITEMS_PER_SLOT; i++) {
+    const t = TIER_THEMES[i];
+    const nounIdx = Math.min(nouns.length - 1, Math.floor((i / ITEMS_PER_SLOT) * nouns.length));
+    const shapeVariant = i % 6; // 6 distinct pixel silhouettes per slot!
+    ITEM_STYLES[slot].push({
+      id: i,
+      tier: i + 1,
+      name: `${t.adj} ${nouns[nounIdx]}`,
+      main: t.main,
+      trim: t.trim,
+      edge: t.edge,
+      gem: t.gem,
+      shape: shapeVariant,
+      glow: i >= 20 ? t.edge : null,
+      arrows: slot === 'yay' ? (1 + Math.floor(i / 19)) : 0 // 1x, 2x, 3x arrows as bow tier grows!
+    });
+  }
+}
+
+const PET_DEFS = [
+  { id: 'fox',    name: 'Ateş Tilkisi',  color: '#ff7b00', passiveLabel: 'Saldırı Gücü',      baseVal: 18, perLv: 4,   desc: 'Zombilere ateş topları fırlatır.', atkInterval: 1.1,  dmgMult: 0.75, projectile: 'fire' },
+  { id: 'fairy',  name: 'Şifa Perisi',   color: '#63e6be', passiveLabel: 'Maks Can & Yenile', baseVal: 22, perLv: 5,   desc: 'Kahramanı iyileştirir ve ışık saçar.', atkInterval: 1.45, dmgMult: 0.55, projectile: 'heal' },
+  { id: 'hawk',   name: 'Fırtına Şahini',color: '#4dabf7', passiveLabel: 'Sld. Hızı & Kritik',baseVal: 10, perLv: 2.5, desc: 'Hızlı yıldırım okları yağdırır.', atkInterval: 0.85, dmgMult: 0.65, projectile: 'bolt' },
+  { id: 'golem',  name: 'Kaya Golemi',   color: '#adb5bd', passiveLabel: 'Zırh & Blok Gücü',  baseVal: 25, perLv: 6,   desc: 'Yere vurarak zombileri sersemletir.', atkInterval: 1.75, dmgMult: 1.1,  projectile: 'quake' },
+  { id: 'dragon', name: 'Gölge Ejderi',  color: '#be4bdb', passiveLabel: 'Tüm Hasar',         baseVal: 30, perLv: 7,   desc: 'Alan etkili karanlık plazma atar.', atkInterval: 1.3,  dmgMult: 1.35, projectile: 'plasma' }
+];
+
+const SKILL_DEFS = [
+  { id: 'whirl',   name: 'Kasırga', icon: '🌪️', cd: 5.5, mult: 2.4 },
+  { id: 'thunder', name: 'Yıldırım',icon: '⚡', cd: 7.0, mult: 3.5 },
+  { id: 'arrows',  name: 'Ok Yağm.',icon: '🏹', cd: 6.0, mult: 2.8 },
+  { id: 'warcry',  name: 'Nara',    icon: '🔥', cd: 11.0, dur: 4.5 },
+  { id: 'shield',  name: 'Kalkan',  icon: '🛡️', cd: 8.5, mult: 2.1 }
+];
+
+/* ==========================================================================
+   3. STATE, COLLECTION TRACKER (X/550) & AUTO/MANUAL SAVE
+   ========================================================================== */
+const SAVE_KEY = 'slayer_pixel_550_v1';
+
+const DEFAULT_STATE = () => ({
+  gold: 250,
+  stones: 15,
+  souls: 10,
+  chests: 2,
+  wave: 1,
+  heroLv: 1,
+  heroXp: 0,
+  stats: { atk: 1, bowAtk: 1, hp: 1, regen: 1, crit: 1, critDmg: 1, atkSpd: 1, def: 1 },
+  equipped: {
+    kask: null, gogusluk: null, kilic: null, balta: null, yay: null,
+    kalkan: null, eldiven: null, bileklik: null, pantolon: null, bot: null
+  },
+  inventory: [],
+  discovered: [], // Array of "slot:styleId" keys up to 550!
+  pets: {
+    fox:    { unlocked: true,  lv: 1, deployed: true },
+    fairy:  { unlocked: false, lv: 1, deployed: false },
+    hawk:   { unlocked: false, lv: 1, deployed: false },
+    golem:  { unlocked: false, lv: 1, deployed: false },
+    dragon: { unlocked: false, lv: 1, deployed: false }
+  }
+});
+
+let state = DEFAULT_STATE();
+let buyMult = 1;
+let gameSpeed = 1.5;
+let autoSkill = true;
+let activeTab = 'stats';
+let selectedItemUid = null;
+let lastChestLoot = [];
+
+function registerDiscovered(slot, styleId) {
+  const key = `${slot}:${styleId}`;
+  if (!state.discovered.includes(key)) {
+    state.discovered.push(key);
+  }
+}
+
+function createItem(slot, styleId, rarityId, upgLv = 0) {
+  const safeStyle = Math.min(ITEMS_PER_SLOT - 1, Math.max(0, styleId));
+  const safeRarity = Math.min(RARITIES.length - 1, Math.max(0, rarityId));
+  registerDiscovered(slot, safeStyle);
+  return {
+    uid: 'it_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-3),
+    slot,
+    styleId: safeStyle,
+    rarityId: safeRarity,
+    upgLv
+  };
+}
+
+function getItemPower(item) {
+  if (!item) return 0;
+  const sDef = SLOTS[item.slot];
+  const rDef = RARITIES[item.rarityId];
+  // Exponential scaling across 55 item tiers + 6 rarities + +upgrades
+  const tierMult = Math.pow(1.095, item.styleId);
+  const upgMult = 1 + item.upgLv * 0.25;
+  return sDef.base * rDef.mult * tierMult * upgMult;
+}
+
+function getItemScore(item) {
+  return item ? Math.round(getItemPower(item) * 10) : 0;
+}
+
+function initStarterGear() {
+  state.equipped.kilic = createItem('kilic', 0, 0, 0);
+  state.equipped.yay = createItem('yay', 0, 0, 0);
+  state.equipped.kalkan = createItem('kalkan', 0, 0, 0);
+  state.equipped.kask = createItem('kask', 0, 0, 0);
+  state.equipped.gogusluk = createItem('gogusluk', 0, 0, 0);
+  state.equipped.pantolon = createItem('pantolon', 0, 0, 0);
+  state.equipped.bot = createItem('bot', 0, 0, 0);
+  state.inventory.push(createItem('balta', 2, 1, 0));
+  state.inventory.push(createItem('bileklik', 1, 0, 0));
+}
+
+function saveGame() {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function manualSave() {
+  const ok = saveGame();
+  SoundFX.click();
+  const btn = document.getElementById('btnManualSave');
+  btn.textContent = '✓ KAYDEDİLDİ';
+  btn.classList.add('saved-flash');
+  setTimeout(() => {
+    btn.textContent = '💾 KAYDET';
+    btn.classList.remove('saved-flash');
+  }, 1200);
+  const nowStr = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  showToast(ok ? `Oyun kaydedildi! (${nowStr})` : 'Kayıt başarısız.');
+}
+
+function loadGame() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      const def = DEFAULT_STATE();
+      state = Object.assign(def, parsed);
+      state.stats = Object.assign(def.stats, parsed.stats || {});
+      state.equipped = Object.assign(def.equipped, parsed.equipped || {});
+      state.pets = Object.assign(def.pets, parsed.pets || {});
+      if (!Array.isArray(state.discovered)) state.discovered = [];
+      // Ensure existing items are counted in discovered
+      for (const s of SLOT_ORDER) {
+        if (state.equipped[s]) registerDiscovered(s, state.equipped[s].styleId);
+      }
+      for (const it of state.inventory) {
+        registerDiscovered(it.slot, it.styleId);
+      }
+      return;
+    }
+  } catch (e) {}
+  initStarterGear();
+}
+
+function openResetModal() {
+  document.getElementById('resetModal').classList.add('open');
+}
+
+function closeResetModal() {
+  document.getElementById('resetModal').classList.remove('open');
+}
+
+function confirmResetGame() {
+  closeResetModal();
+  localStorage.removeItem(SAVE_KEY);
+  state = DEFAULT_STATE();
+  initStarterGear();
+  setupWave(1);
+  saveGame();
+  renderAll();
+  showToast('Oyun sıfırlandı!');
+}
+
+window.addEventListener('beforeunload', saveGame);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') saveGame();
+});
+
+/* ==========================================================================
+   4. HERO STATS CALCULATION
+   ========================================================================== */
+function getHeroStats() {
+  let atk = 18 + (state.heroLv - 1) * 6 + (state.stats.atk - 1) * 7;
+  let bowAtk = 14 + (state.heroLv - 1) * 5 + (state.stats.bowAtk - 1) * 6.5;
+  let maxHp = 165 + (state.heroLv - 1) * 35 + (state.stats.hp - 1) * 42;
+  let regen = 3 + (state.stats.regen - 1) * 2.5;
+  let crit = 5 + (state.stats.crit - 1) * 0.8;
+  let critDmg = 150 + (state.stats.critDmg - 1) * 8;
+  let atkSpd = 1.25 + (state.stats.atkSpd - 1) * 0.045;
+  let def = 4 + (state.heroLv - 1) * 1.5 + (state.stats.def - 1) * 3;
+
+  for (const slot of SLOT_ORDER) {
+    const it = state.equipped[slot];
+    if (!it) continue;
+    const val = getItemPower(it);
+    const st = SLOTS[slot].stat;
+    if (st === 'atk') atk += val;
+    else if (st === 'bowAtk') bowAtk += val;
+    else if (st === 'hp') maxHp += val;
+    else if (st === 'regen') regen += val;
+    else if (st === 'crit') crit += val;
+    else if (st === 'critDmg') critDmg += val;
+    else if (st === 'atkSpd') atkSpd *= (1 + val / 100);
+    else if (st === 'def') def += val;
+  }
+
+  if (state.pets.fox.unlocked) {
+    const m = 1 + (18 + (state.pets.fox.lv - 1) * 4) / 100;
+    atk *= m; bowAtk *= m;
+  }
+  if (state.pets.fairy.unlocked) {
+    const m = 1 + (22 + (state.pets.fairy.lv - 1) * 5) / 100;
+    maxHp *= m; regen *= m;
+  }
+  if (state.pets.hawk.unlocked) {
+    const v = 10 + (state.pets.hawk.lv - 1) * 2.5;
+    atkSpd *= 1 + v / 100; crit += v * 0.45;
+  }
+  if (state.pets.golem.unlocked) {
+    const m = 1 + (25 + (state.pets.golem.lv - 1) * 6) / 100;
+    def *= m; maxHp *= (1 + (m - 1) * 0.5);
+  }
+  if (state.pets.dragon.unlocked) {
+    const v = 30 + (state.pets.dragon.lv - 1) * 7;
+    atk *= 1 + v / 100; bowAtk *= 1 + v / 100; critDmg += v * 1.5;
+  }
+
+  if (battle.warCryTimer > 0) {
+    atkSpd *= 1.45; crit += 20; atk *= 1.25; bowAtk *= 1.25;
+  }
+
+  crit = Math.min(95, crit);
+  atkSpd = Math.min(5.5, atkSpd);
+
+  const arrowCount = state.equipped.yay ? ITEM_STYLES.yay[state.equipped.yay.styleId].arrows : 1;
+  const combatPower = Math.round(
+    (atk + bowAtk * 0.85 * arrowCount) * atkSpd * (1 + (crit / 100) * (critDmg / 100)) + maxHp * 0.35 + def * 4
+  );
+
+  return { atk, bowAtk, maxHp, regen, crit, critDmg, atkSpd, def, arrowCount, combatPower };
+}
+
+/* ==========================================================================
+   5. PIXEL ART RENDERER FOR ALL 550 ITEMS & LIVE HERO EQUIPMENT
+   ========================================================================== */
+function px(ctx, x, y, w, h, color) {
+  ctx.fillStyle = color;
+  ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+}
+
+function drawItemIcon(canvas, item) {
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (!item) return;
+
+  const s = canvas.width / 16;
+  const st = ITEM_STYLES[item.slot][item.styleId];
+  const rCol = RARITIES[item.rarityId].color;
+
+  if (item.rarityId >= 2) {
+    ctx.fillStyle = rCol + (item.rarityId === 5 ? '44' : '26');
+    ctx.fillRect(2 * s, 2 * s, 12 * s, 12 * s);
+  }
+
+  switch (item.slot) {
+    case 'kilic': {
+      const len = st.shape === 0 ? 7 : (st.shape >= 4 ? 10 : 9);
+      const thick = st.shape === 2 || st.shape === 5 ? 2.6 : 2.0;
+      for (let i = 0; i < len; i++) {
+        px(ctx, (4 + i) * s, (11 - i) * s, thick * s, thick * s, st.trim);
+        px(ctx, (4 + i) * s, (11 - i) * s, 1 * s, 1 * s, st.edge);
+        if (st.shape === 1 && i % 2 === 1) {
+          px(ctx, (3.2 + i) * s, (10.2 - i) * s, 1 * s, 1 * s, st.edge); // Serrated teeth
+        }
+      }
+      px(ctx, (4 + len) * s, (11 - len) * s, 1.2 * s, 1.2 * s, st.edge);
+      // Crossguard
+      px(ctx, 2.5 * s, 8.5 * s, 6 * s, 1.4 * s, st.main);
+      if (st.shape >= 3) {
+        px(ctx, 2 * s, 7.5 * s, 1.5 * s, 1.5 * s, st.edge);
+        px(ctx, 7.5 * s, 10 * s, 1.5 * s, 1.5 * s, st.edge);
+      }
+      px(ctx, 2 * s, 12 * s, 2.2 * s, 2.2 * s, '#4a2c18');
+      if (st.gem) px(ctx, 4.8 * s, 8.7 * s, 1.3 * s, 1.3 * s, st.gem);
+      break;
+    }
+    case 'balta': {
+      for (let i = 0; i < 11; i++) px(ctx, (3 + i) * s, (12 - i) * s, 1.5 * s, 1.5 * s, st.main);
+      px(ctx, 9 * s, 2 * s, 4 * s, 5 * s, st.trim);
+      px(ctx, 12 * s, 1 * s, 2 * s, 7 * s, st.edge);
+      if (st.shape >= 2) {
+        // Double-headed axe
+        px(ctx, 6.5 * s, 4.5 * s, 3.5 * s, 4.5 * s, st.trim);
+        px(ctx, 5.5 * s, 5.5 * s, 1.5 * s, 4.5 * s, st.edge);
+      }
+      if (st.gem) px(ctx, 10.5 * s, 4 * s, 1.5 * s, 1.5 * s, st.gem);
+      break;
+    }
+    case 'yay': {
+      px(ctx, 5 * s, 2 * s, 3 * s, 1.5 * s, st.trim);
+      px(ctx, 8 * s, 3 * s, 2 * s, 2 * s, st.main);
+      px(ctx, 9.5 * s, 5 * s, 1.6 * s, 6 * s, st.main);
+      px(ctx, 8 * s, 11 * s, 2 * s, 2 * s, st.main);
+      px(ctx, 5 * s, 12.5 * s, 3 * s, 1.5 * s, st.trim);
+      if (st.shape >= 3) {
+        px(ctx, 4 * s, 1 * s, 2 * s, 1.5 * s, st.edge);
+        px(ctx, 4 * s, 13.5 * s, 2 * s, 1.5 * s, st.edge);
+      }
+      px(ctx, 5 * s, 3.5 * s, 1 * s, 9 * s, st.edge);
+      px(ctx, 3.5 * s, 7.5 * s, 9.5 * s, 1 * s, '#deb887');
+      px(ctx, 12 * s, 6.5 * s, 2.2 * s, 3 * s, st.gem || st.edge);
+      break;
+    }
+    case 'kalkan': {
+      px(ctx, 3 * s, 2 * s, 10 * s, 9 * s, st.edge);
+      px(ctx, 4 * s, 3 * s, 8 * s, 7 * s, st.main);
+      px(ctx, 5 * s, 10 * s, 6 * s, 3 * s, st.edge);
+      px(ctx, 7 * s, 13 * s, 2 * s, 1.5 * s, st.edge);
+      if (st.shape >= 2) {
+        px(ctx, 2 * s, 4 * s, 1.5 * s, 4 * s, st.trim);
+        px(ctx, 12.5 * s, 4 * s, 1.5 * s, 4 * s, st.trim);
+      }
+      px(ctx, 6.8 * s, 5.8 * s, 2.4 * s, 2.4 * s, st.gem || st.trim);
+      break;
+    }
+    case 'kask': {
+      if (st.shape === 2 || st.shape >= 4) {
+        px(ctx, 2 * s, 2.5 * s, 2 * s, 4.5 * s, st.edge);
+        px(ctx, 12 * s, 2.5 * s, 2 * s, 4.5 * s, st.edge);
+      }
+      if (st.shape === 3 || st.shape === 5) {
+        px(ctx, 7 * s, 1.5 * s, 2 * s, 2.5 * s, st.gem || st.edge); // Crest/Crown
+      }
+      px(ctx, 4 * s, 3 * s, 8 * s, 3 * s, st.trim);
+      px(ctx, 3 * s, 5 * s, 10 * s, 7 * s, st.main);
+      if (st.shape >= 1) {
+        px(ctx, 4 * s, 8 * s, 8 * s, 2 * s, '#111521');
+        px(ctx, 5 * s, 8 * s, 2 * s, 1.2 * s, st.gem || '#ff6b6b');
+        px(ctx, 9 * s, 8 * s, 2 * s, 1.2 * s, st.gem || '#ff6b6b');
+      } else {
+        px(ctx, 5 * s, 8 * s, 6 * s, 3 * s, '#ffcca3');
+      }
+      break;
+    }
+    case 'gogusluk': {
+      px(ctx, 2 * s, 3 * s, 3 * s, 4.5 * s, st.trim);
+      px(ctx, 11 * s, 3 * s, 3 * s, 4.5 * s, st.trim);
+      if (st.shape >= 3) {
+        px(ctx, 1.5 * s, 2 * s, 2 * s, 2 * s, st.edge);
+        px(ctx, 12.5 * s, 2 * s, 2 * s, 2 * s, st.edge);
+      }
+      px(ctx, 4 * s, 3 * s, 8 * s, 10 * s, st.main);
+      px(ctx, 5 * s, 4 * s, 6 * s, 2 * s, st.edge);
+      if (st.gem) px(ctx, 6.8 * s, 7 * s, 2.4 * s, 2.4 * s, st.gem);
+      break;
+    }
+    case 'eldiven': {
+      px(ctx, 2 * s, 4 * s, 5 * s, 8 * s, st.main);
+      px(ctx, 2 * s, 4 * s, 5 * s, 2 * s, st.edge);
+      px(ctx, 9 * s, 4 * s, 5 * s, 8 * s, st.main);
+      px(ctx, 9 * s, 4 * s, 5 * s, 2 * s, st.edge);
+      if (st.gem) {
+        px(ctx, 4 * s, 7 * s, 1.5 * s, 1.5 * s, st.gem);
+        px(ctx, 10.5 * s, 7 * s, 1.5 * s, 1.5 * s, st.gem);
+      }
+      break;
+    }
+    case 'bileklik': {
+      px(ctx, 3 * s, 5 * s, 10 * s, 6 * s, st.trim);
+      px(ctx, 5 * s, 7 * s, 6 * s, 2 * s, '#111521');
+      px(ctx, 6.8 * s, 4 * s, 2.4 * s, 2.4 * s, st.gem || st.edge);
+      break;
+    }
+    case 'pantolon': {
+      px(ctx, 4 * s, 2 * s, 8 * s, 3 * s, st.trim);
+      px(ctx, 4 * s, 5 * s, 3.5 * s, 9 * s, st.main);
+      px(ctx, 8.5 * s, 5 * s, 3.5 * s, 9 * s, st.main);
+      px(ctx, 4 * s, 8 * s, 3.5 * s, 1.5 * s, st.edge);
+      px(ctx, 8.5 * s, 8 * s, 3.5 * s, 1.5 * s, st.edge);
+      break;
+    }
+    case 'bot': {
+      px(ctx, 3 * s, 4 * s, 4 * s, 8 * s, st.main);
+      px(ctx, 2 * s, 10 * s, 5 * s, 2.2 * s, st.edge);
+      px(ctx, 9 * s, 4 * s, 4 * s, 8 * s, st.main);
+      px(ctx, 9 * s, 10 * s, 5 * s, 2.2 * s, st.edge);
+      if (st.shape >= 3) {
+        px(ctx, 2 * s, 5 * s, 1.5 * s, 2 * s, st.trim);
+        px(ctx, 12.5 * s, 5 * s, 1.5 * s, 2 * s, st.trim);
+      }
+      break;
+    }
+  }
+}
+
+// Renders Hero Character on Battlefield & Preview with ALL 10 Equipped Items' Custom Palettes & Shapes
+function drawHeroSprite(ctx, cx, cy, scale, anim, eq, time) {
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+
+  const s = scale;
+  const walk = anim.moving ? Math.sin(time * 16) : Math.sin(time * 3) * 0.15;
+  const bob = anim.moving ? Math.abs(Math.cos(time * 16)) * -1.4 : Math.sin(time * 3) * 0.4;
+  const atkProg = anim.atkTimer > 0 ? (1 - anim.atkTimer / anim.atkDur) : 0;
+
+  ctx.fillStyle = 'rgba(0,0,0,0.45)';
+  ctx.fillRect(cx - 8 * s, cy + 15 * s, 16 * s, 3 * s);
+
+  const by = cy + bob * s;
+
+  // 0. QUIVER ON BACK WHEN BOW IS EQUIPPED
+  if (eq.yay) {
+    const bowSt = ITEM_STYLES.yay[eq.yay.styleId];
+    px(ctx, cx - 6.8 * s, by - 5.5 * s, 2.5 * s, 8 * s, bowSt.main);
+    px(ctx, cx - 7.2 * s, by - 7.5 * s, 1.2 * s, 2.2 * s, bowSt.gem || bowSt.edge);
+    px(ctx, cx - 5.6 * s, by - 8.2 * s, 1.2 * s, 2.8 * s, '#fff');
+  }
+
+  // 1. BACK ARM + AXE
+  const axeSt = eq.balta ? ITEM_STYLES.balta[eq.balta.styleId] : null;
+  ctx.save();
+  ctx.translate(cx + 3 * s, by - 3 * s);
+  const axeAngle = atkProg > 0 ? (-1.2 + Math.sin(atkProg * Math.PI) * 2.5) : (-0.35 + walk * 0.25);
+  ctx.rotate(axeAngle);
+  px(ctx, -1 * s, 0, 2.5 * s, 5 * s, '#e0a982');
+  if (eq.eldiven) {
+    px(ctx, -1.2 * s, 3.5 * s, 3 * s, 2.5 * s, ITEM_STYLES.eldiven[eq.eldiven.styleId].main);
+  }
+  if (axeSt) {
+    px(ctx, 0, -9 * s, 1.5 * s, 14 * s, axeSt.main);
+    px(ctx, -1 * s, -10 * s, 5 * s, 4 * s, axeSt.trim);
+    px(ctx, 3 * s, -11 * s, 1.5 * s, 6 * s, axeSt.edge);
+    if (axeSt.shape >= 2) {
+      px(ctx, -3 * s, -9 * s, 3 * s, 3.5 * s, axeSt.trim);
+    }
+  }
+  ctx.restore();
+
+  // 2. LEGS, PANTS & BOOTS
+  const pantSt = eq.pantolon ? ITEM_STYLES.pantolon[eq.pantolon.styleId] : { main: '#495057', trim: '#343a40', edge: '#6c757d' };
+  const bootSt = eq.bot ? ITEM_STYLES.bot[eq.bot.styleId] : { main: '#5c3a21', edge: '#2b180a', trim: '#8d5b3c' };
+  const legL = walk * 3.2;
+  const legR = -walk * 3.2;
+
+  px(ctx, cx - 3.5 * s + legL * s, by + 5 * s, 3 * s, 6 * s, pantSt.main);
+  px(ctx, cx - 3.5 * s + legL * s, by + 7.5 * s, 3 * s, 1 * s, pantSt.edge);
+  px(ctx, cx - 3.5 * s + legL * s, by + 11 * s, 3.2 * s, 3.5 * s, bootSt.main);
+  px(ctx, cx - 3.5 * s + legL * s, by + 14 * s, 4.2 * s, 1.2 * s, bootSt.edge);
+
+  px(ctx, cx + 0.5 * s + legR * s, by + 5 * s, 3 * s, 6 * s, pantSt.main);
+  px(ctx, cx + 0.5 * s + legR * s, by + 7.5 * s, 3 * s, 1 * s, pantSt.edge);
+  px(ctx, cx + 0.5 * s + legR * s, by + 11 * s, 3.2 * s, 3.5 * s, bootSt.main);
+  px(ctx, cx + 0.5 * s + legR * s, by + 14 * s, 4.2 * s, 1.2 * s, bootSt.edge);
+
+  // 3. TORSO & CHESTPLATE
+  const chestSt = eq.gogusluk ? ITEM_STYLES.gogusluk[eq.gogusluk.styleId] : { main: '#5c677d', trim: '#33415c', edge: '#748cab', gem: null };
+  px(ctx, cx - 4.5 * s, by - 4 * s, 9 * s, 9.5 * s, chestSt.main);
+  px(ctx, cx - 5.4 * s, by - 4.2 * s, 10.8 * s, 2.3 * s, chestSt.trim);
+  px(ctx, cx - 4.5 * s, by + 3.5 * s, 9 * s, 1.8 * s, chestSt.edge);
+  if (chestSt.gem) px(ctx, cx - 1 * s, by - 0.5 * s, 2.5 * s, 2.5 * s, chestSt.gem);
+
+  // 4. HEAD & HELMET
+  px(ctx, cx - 3.5 * s, by - 11.5 * s, 7 * s, 7.5 * s, '#f2c19d');
+  px(ctx, cx + 1.2 * s, by - 8.5 * s, 1.5 * s, 1.5 * s, '#111521');
+  if (eq.kask) {
+    const helmSt = ITEM_STYLES.kask[eq.kask.styleId];
+    if (helmSt.shape === 2 || helmSt.shape >= 4) {
+      px(ctx, cx - 4.5 * s, by - 14.5 * s, 1.8 * s, 4 * s, helmSt.edge);
+      px(ctx, cx + 2.5 * s, by - 14.5 * s, 1.8 * s, 4 * s, helmSt.edge);
+    }
+    if (helmSt.shape === 3 || helmSt.shape === 5) {
+      px(ctx, cx - 1 * s, by - 14.8 * s, 2.2 * s, 2.5 * s, helmSt.gem || helmSt.edge);
+    }
+    px(ctx, cx - 4.2 * s, by - 12.8 * s, 8.4 * s, 3.5 * s, helmSt.main);
+    px(ctx, cx - 4.2 * s, by - 10 * s, 8.4 * s, 1.2 * s, helmSt.trim);
+    px(ctx, cx - 4.2 * s, by - 9.5 * s, 2.5 * s, 5.2 * s, helmSt.main);
+    if (helmSt.shape >= 1) {
+      px(ctx, cx - 1.5 * s, by - 9.2 * s, 5.8 * s, 4.5 * s, helmSt.main);
+      px(ctx, cx + 0.5 * s, by - 8.4 * s, 3.2 * s, 1.3 * s, helmSt.gem || '#ff4d4f');
+    }
+  } else {
+    px(ctx, cx - 4 * s, by - 13 * s, 8 * s, 2.5 * s, '#3b2820');
+    px(ctx, cx - 4.5 * s, by - 11 * s, 2 * s, 4 * s, '#3b2820');
+  }
+
+  // 5. FRONT ARM + BRACELET + GLOVES + SWORD
+  ctx.save();
+  ctx.translate(cx - 1.5 * s, by - 2.5 * s);
+  const swordSwing = atkProg > 0 ? (-1.5 + Math.sin(atkProg * Math.PI) * 3.1) : (0.35 - walk * 0.2);
+  ctx.rotate(swordSwing);
+  px(ctx, -1.2 * s, 0, 2.6 * s, 5.2 * s, '#f2c19d');
+
+  if (eq.bileklik) {
+    const bSt = ITEM_STYLES.bileklik[eq.bileklik.styleId];
+    px(ctx, -1.5 * s, 2.8 * s, 3.2 * s, 1.3 * s, bSt.trim);
+    px(ctx, -0.3 * s, 2.9 * s, 1.1 * s, 1.1 * s, bSt.gem || bSt.edge);
+  }
+  if (eq.eldiven) {
+    const gSt = ITEM_STYLES.eldiven[eq.eldiven.styleId];
+    px(ctx, -1.5 * s, 4.0 * s, 3.2 * s, 2.6 * s, gSt.main);
+    px(ctx, -1.5 * s, 4.0 * s, 3.2 * s, 0.9 * s, gSt.edge);
+  }
+  if (eq.kilic) {
+    const swSt = ITEM_STYLES.kilic[eq.kilic.styleId];
+    const bladeLen = swSt.shape >= 4 ? 15.2 : 13.8;
+    const bladeW = swSt.shape === 2 || swSt.shape === 5 ? 3.2 : 2.6;
+    px(ctx, -0.6 * s, 5.5 * s, 1.6 * s, 2.5 * s, '#4a2c18');
+    px(ctx, -2.6 * s, 4.2 * s, 5.6 * s, 1.4 * s, swSt.main);
+    px(ctx, -1.2 * s, 4.2 * s - bladeLen * s, bladeW * s, bladeLen * s, swSt.trim);
+    px(ctx, 0.4 * s, 4.2 * s - bladeLen * s, 1.0 * s, bladeLen * s, swSt.edge);
+    px(ctx, -0.5 * s, 2.5 * s - bladeLen * s, 1.4 * s, 1.8 * s, swSt.edge);
+    if (swSt.glow) {
+      ctx.fillStyle = swSt.glow + '38';
+      ctx.fillRect(-2.0 * s, 3.2 * s - bladeLen * s, (bladeW + 1.6) * s, bladeLen * s);
+    }
+  }
+  ctx.restore();
+
+  // 6. BOW IN HAND
+  if (eq.yay) {
+    const bowSt = ITEM_STYLES.yay[eq.yay.styleId];
+    const drawPull = anim.bowFlash > 0 ? -1.8 * s : 0;
+    const bx = cx + 6.5 * s;
+    const byBow = by - 2.5 * s;
+    px(ctx, bx - 1.5 * s, byBow - 6.5 * s, 2.2 * s, 1.5 * s, bowSt.trim);
+    px(ctx, bx + 0.5 * s, byBow - 5.0 * s, 1.6 * s, 10.0 * s, bowSt.main);
+    px(ctx, bx - 1.5 * s, byBow + 5.0 * s, 2.2 * s, 1.5 * s, bowSt.trim);
+    px(ctx, bx - 1.5 * s + drawPull, byBow - 5.0 * s, 0.9 * s, 10.0 * s, bowSt.edge);
+    if (anim.bowFlash > 0) {
+      px(ctx, bx - 2 * s, byBow - 0.5 * s, 7.5 * s, 1.0 * s, '#deb887');
+      px(ctx, bx + 5 * s, byBow - 1.2 * s, 2.0 * s, 2.4 * s, bowSt.gem || bowSt.edge);
+    }
+  }
+
+  // 7. SHIELD
+  if (eq.kalkan) {
+    const shSt = ITEM_STYLES.kalkan[eq.kalkan.styleId];
+    const shY = by - 2.5 * s + Math.sin(time * 8) * 0.4 * s;
+    const shX = cx + 2.8 * s;
+    px(ctx, shX, shY, 4.5 * s, 7.2 * s, shSt.edge);
+    px(ctx, shX + 0.7 * s, shY + 0.7 * s, 3.1 * s, 5.8 * s, shSt.main);
+    if (shSt.gem) px(ctx, shX + 1.6 * s, shY + 2.8 * s, 1.3 * s, 1.5 * s, shSt.gem);
+    if (anim.blockFlash > 0) {
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      ctx.fillRect(shX - 1 * s, shY - 1 * s, 6.5 * s, 9.5 * s);
+    }
+  }
+
+  if (anim.warCry) {
+    ctx.strokeStyle = 'rgba(255, 212, 59, 0.65)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(cx - 7 * s, by - 15 * s, 14 * s, 31 * s);
+  }
+
+  ctx.restore();
+}
+
+function drawZombieSprite(ctx, z, time) {
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  const s = z.isBoss ? 4.2 : (z.type === 'brute' ? 3.3 : 2.7);
+  const cx = z.x;
+  const cy = z.y;
+  const wobble = Math.sin(time * (z.type === 'runner' ? 20 : 11) + z.seed) * 1.4;
+
+  ctx.fillStyle = 'rgba(0,0,0,0.45)';
+  ctx.fillRect(cx - 7 * s, cy + 14 * s, 14 * s, 3 * s);
+
+  const by = cy + Math.abs(wobble) * -0.8 * s;
+  let skin = '#5c940d', coat = '#3b4252', eye = '#ff4d4f';
+  if (z.type === 'runner') { skin = '#82c91e'; coat = '#5c2b29'; eye = '#ffd43b'; }
+  else if (z.type === 'brute') { skin = '#3b5bdb'; coat = '#212529'; eye = '#ff922b'; }
+  else if (z.type === 'spitter') { skin = '#20c997'; coat = '#364fc7'; eye = '#f783ac'; }
+  if (z.isBoss) { skin = '#862e9c'; coat = '#1a1b1e'; eye = '#ffe066'; }
+
+  px(ctx, cx - 3 * s + wobble * s, by + 5 * s, 2.8 * s, 9 * s, '#2b2d42');
+  px(ctx, cx + 0.5 * s - wobble * s, by + 5 * s, 2.8 * s, 9 * s, '#2b2d42');
+  px(ctx, cx - 4.5 * s, by - 4 * s, 9 * s, 9.5 * s, coat);
+  px(ctx, cx - 2 * s, by - 2 * s, 3 * s, 4 * s, skin);
+  px(ctx, cx - 3.8 * s, by - 11.5 * s, 7.6 * s, 7.5 * s, skin);
+  if (z.isBoss) {
+    px(ctx, cx - 4.5 * s, by - 15 * s, 2 * s, 4 * s, '#ffd43b');
+    px(ctx, cx + 2.5 * s, by - 15 * s, 2 * s, 4 * s, '#ffd43b');
+  }
+  px(ctx, cx - 2.6 * s, by - 8.5 * s, 1.8 * s, 1.5 * s, eye);
+
+  const armReach = Math.sin(time * 9 + z.seed) * 1.2 * s;
+  px(ctx, cx - 8.5 * s - armReach, by - 3 * s, 5.5 * s, 2.2 * s, skin);
+  px(ctx, cx - 7.5 * s + armReach, by - 0.5 * s, 5 * s, 2.2 * s, skin);
+
+  if (z.hitFlash > 0) {
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    ctx.fillRect(cx - 5 * s, by - 12 * s, 10 * s, 26 * s);
+  }
+
+  if (z.hp < z.maxHp) {
+    const bw = z.isBoss ? 42 : 24;
+    ctx.fillStyle = '#000';
+    ctx.fillRect(cx - bw / 2, by - 15 * s, bw, 4);
+    ctx.fillStyle = z.isBoss ? '#ffd43b' : '#ff4d4f';
+    ctx.fillRect(cx - bw / 2, by - 15 * s, bw * Math.max(0, z.hp / z.maxHp), 4);
+  }
+  ctx.restore();
+}
+
+function drawPetSprite(ctx, petId, x, y, scale, time) {
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  const s = scale;
+  const py = y + Math.sin(time * 7 + x * 0.05) * 3;
+
+  if (petId === 'fox') {
+    px(ctx, x - 7 * s, py - 1 * s, 4 * s, 3 * s, '#ff922b');
+    px(ctx, x - 3 * s, py - 2 * s, 6 * s, 4 * s, '#ff7b00');
+    px(ctx, x + 1 * s, py - 5 * s, 4 * s, 4 * s, '#ff7b00');
+    px(ctx, x + 1 * s, py - 7 * s, 1.5 * s, 2 * s, '#e8590c');
+    px(ctx, x + 3.5 * s, py - 7 * s, 1.5 * s, 2 * s, '#e8590c');
+  } else if (petId === 'fairy') {
+    const wing = Math.sin(time * 24) * 1.5 * s;
+    px(ctx, x - 4 * s, py - 4 * s - wing, 3 * s, 4 * s, '#c3fae8');
+    px(ctx, x + 1 * s, py - 4 * s + wing, 3 * s, 4 * s, '#c3fae8');
+    px(ctx, x - 2 * s, py - 2 * s, 4 * s, 5 * s, '#38d9a9');
+    px(ctx, x - 2 * s, py - 5 * s, 4 * s, 3 * s, '#ffe8cc');
+  } else if (petId === 'hawk') {
+    const flap = Math.sin(time * 18) * 2.5 * s;
+    px(ctx, x - 4 * s, py - 2 * s, 8 * s, 3.5 * s, '#339af0');
+    px(ctx, x - 2 * s, py - 3 * s - flap, 4 * s, 3 * s, '#a5d8ff');
+    px(ctx, x + 4 * s, py - 2 * s, 2 * s, 2 * s, '#ffd43b');
+  } else if (petId === 'golem') {
+    px(ctx, x - 4 * s, py - 4 * s, 8 * s, 7 * s, '#868e96');
+    px(ctx, x - 3 * s, py - 7 * s, 6 * s, 3 * s, '#adb5bd');
+    px(ctx, x - 1 * s, py - 6 * s, 3 * s, 1 * s, '#ffd43b');
+  } else if (petId === 'dragon') {
+    const flap = Math.sin(time * 14) * 2 * s;
+    px(ctx, x - 3 * s, py - 2 * s, 6 * s, 4 * s, '#7048e8');
+    px(ctx, x - 2 * s, py - 6 * s - flap, 4 * s, 4 * s, '#da77f2');
+    px(ctx, x + 2 * s, py - 5 * s, 4 * s, 3.5 * s, '#862e9c');
+  }
+  ctx.restore();
+}
+
+/* ==========================================================================
+   6. REAL-TIME COMBAT (MELEE + RANGED BOW & ARROW + SKILLS)
+   ========================================================================== */
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+const battle = {
+  heroX: 90,
+  heroY: 0,
+  heroHp: 165,
+  atkCd: 0,
+  bowCd: 0,
+  bowFlash: 0,
+  atkTimer: 0,
+  atkDur: 0.22,
+  blockFlash: 0,
+  warCryTimer: 0,
+  respawnTimer: 0,
+  hitStop: 0,
+  shake: 0,
+  scroll: 0,
+  zombies: [],
+  projectiles: [],
+  slashes: [],
+  particles: [],
+  popups: [],
+  skillCds: { whirl: 0, thunder: 0, arrows: 0, warcry: 0, shield: 0 },
+  petCds: { fox: 0.5, fairy: 0.8, hawk: 0.4, golem: 1.0, dragon: 0.7 },
+  waveTotal: 8,
+  waveSpawned: 0,
+  waveKilled: 0,
+  spawnTimer: 0,
+  isBossWave: false
+};
+
+function resizeCanvas() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = Math.max(300, Math.floor(rect.width));
+  canvas.height = Math.max(180, Math.floor(rect.height));
+  battle.heroY = canvas.height - 64;
+}
+window.addEventListener('resize', resizeCanvas);
+
+function setupWave(waveNum) {
+  state.wave = waveNum;
+  battle.zombies = [];
+  battle.projectiles = [];
+  battle.isBossWave = (waveNum % 5 === 0);
+  battle.waveTotal = battle.isBossWave ? (5 + Math.floor(waveNum * 0.6)) : (7 + Math.floor(waveNum * 1.35));
+  battle.waveSpawned = 0;
+  battle.waveKilled = 0;
+  battle.spawnTimer = 0.2;
+
+  const st = getHeroStats();
+  if (battle.heroHp <= 0) battle.heroHp = st.maxHp;
+  updateWaveBanner();
+}
+
+function spawnZombie(forceBoss = false) {
+  const w = state.wave;
+  const baseHp = 40 * Math.pow(w, 1.36) + (w - 1) * 28;
+  const baseAtk = 7 * Math.pow(w, 1.24) + (w - 1) * 3.5;
+
+  let type = 'normal';
+  if (!forceBoss) {
+    const r = Math.random();
+    if (w >= 2 && r < 0.28) type = 'runner';
+    else if (w >= 3 && r < 0.48) type = 'brute';
+    else if (w >= 4 && r < 0.64) type = 'spitter';
+  }
+
+  let hpMult = 1, atkMult = 1, spd = 56 + Math.min(45, w * 1.4);
+  if (type === 'runner') { hpMult = 0.68; atkMult = 0.9; spd *= 1.65; }
+  else if (type === 'brute') { hpMult = 2.15; atkMult = 1.45; spd *= 0.68; }
+  else if (type === 'spitter') { hpMult = 0.85; atkMult = 1.15; spd *= 0.95; }
+
+  if (forceBoss) { hpMult = 7.5; atkMult = 2.1; spd = 42; }
+
+  battle.zombies.push({
+    x: canvas.width + 25 + Math.random() * 35,
+    y: battle.heroY + (Math.random() * 6 - 3),
+    type,
+    isBoss: forceBoss,
+    hp: Math.round(baseHp * hpMult),
+    maxHp: Math.round(baseHp * hpMult),
+    atk: Math.round(baseAtk * atkMult),
+    spd,
+    atkCd: 0.6,
+    hitFlash: 0,
+    stunTimer: 0,
+    seed: Math.random() * 10
+  });
+}
+
+function addPopup(x, y, text, color = '#fff', size = 11) {
+  battle.popups.push({ x, y, text, color, size, life: 0.7 });
+}
+
+function addParticles(x, y, color, count = 6) {
+  for (let i = 0; i < count; i++) {
+    const ang = Math.random() * Math.PI * 2;
+    const spd = 35 + Math.random() * 95;
+    battle.particles.push({
+      x, y,
+      vx: Math.cos(ang) * spd,
+      vy: Math.sin(ang) * spd - 30,
+      color,
+      size: 2 + Math.floor(Math.random() * 2),
+      life: 0.3 + Math.random() * 0.2
+    });
+  }
+}
+
+function damageZombie(z, rawDmg, isCrit, sourceColor = '#fff') {
+  if (!z || z.hp <= 0) return;
+  z.hp -= rawDmg;
+  z.hitFlash = 0.08;
+  z.x += z.isBoss ? 1.5 : 5.5;
+
+  addPopup(
+    z.x + (Math.random() * 12 - 6),
+    z.y - (z.isBoss ? 44 : 28),
+    (isCrit ? '💥' : '') + formatNum(Math.round(rawDmg)),
+    isCrit ? '#ffd43b' : sourceColor,
+    isCrit ? 13 : 10
+  );
+  addParticles(z.x, z.y - 10, isCrit ? '#ffd43b' : '#ff6b6b', isCrit ? 7 : 3);
+
+  if (z.hp <= 0) {
+    SoundFX.zombieDie();
+    addParticles(z.x, z.y - 10, '#51cf66', z.isBoss ? 20 : 8);
+    battle.waveKilled++;
+
+    state.gold += Math.round((8 + state.wave * 4.5) * (z.isBoss ? 5 : 1));
+    grantXp(Math.round((12 + state.wave * 5) * (z.isBoss ? 4 : 1)));
+    if (z.isBoss) {
+      state.souls += 3 + Math.floor(state.wave / 5);
+      battle.shake = 7;
+    }
+    updateWaveBanner();
+  }
+}
+
+function grantXp(amount) {
+  state.heroXp += amount;
+  let req = getXpReq(state.heroLv);
+  while (state.heroXp >= req) {
+    state.heroXp -= req;
+    state.heroLv++;
+    req = getXpReq(state.heroLv);
+    battle.heroHp = getHeroStats().maxHp;
+    SoundFX.levelUp();
+    addPopup(battle.heroX, battle.heroY - 48, 'SEVİYE SV.' + state.heroLv, '#51cf66', 13);
+  }
+}
+
+function getXpReq(lv) {
+  return Math.round(45 * Math.pow(lv, 1.32));
+}
+
+function triggerSkill(skillId) {
+  if (battle.skillCds[skillId] > 0 || battle.respawnTimer > 0) return;
+  const def = SKILL_DEFS.find(s => s.id === skillId);
+  const st = getHeroStats();
+  battle.skillCds[skillId] = def.cd;
+  SoundFX.skill();
+
+  if (skillId === 'whirl') {
+    battle.slashes.push({ x: battle.heroX + 18, y: battle.heroY - 14, r: 85, color: '#4dabf7', life: 0.24 });
+    battle.shake = 4;
+    for (const z of battle.zombies) {
+      if (z.hp > 0 && Math.abs(z.x - battle.heroX) < 125) damageZombie(z, st.atk * def.mult, true, '#4dabf7');
+    }
+  } else if (skillId === 'thunder') {
+    const targets = battle.zombies.filter(z => z.hp > 0).slice(0, 4);
+    battle.shake = 5;
+    for (const z of targets) {
+      battle.slashes.push({ x: z.x, y: z.y - 60, r: 20, color: '#ffd43b', life: 0.26, bolt: true });
+      damageZombie(z, st.atk * def.mult, true, '#ffd43b');
+    }
+  } else if (skillId === 'arrows') {
+    const bowTip = state.equipped.yay ? (ITEM_STYLES.yay[state.equipped.yay.styleId].gem || ITEM_STYLES.yay[state.equipped.yay.styleId].edge) : '#74c0fc';
+    for (let i = 0; i < 8; i++) {
+      const rx = battle.heroX + 45 + i * 28;
+      battle.projectiles.push({
+        x: rx - 15, y: 12 - i * 10,
+        tx: rx, ty: battle.heroY - 10,
+        isArrow: true, rainArea: true,
+        dmg: st.bowAtk * def.mult * 0.65,
+        color: bowTip, spd: 460
+      });
+    }
+    addPopup(battle.heroX + 20, battle.heroY - 45, 'OK YAĞMURU!', bowTip, 12);
+  } else if (skillId === 'warcry') {
+    battle.warCryTimer = def.dur;
+    addPopup(battle.heroX, battle.heroY - 44, 'SAVAŞ NARASI!', '#ffd43b', 12);
+  } else if (skillId === 'shield') {
+    battle.slashes.push({ x: battle.heroX + 40, y: battle.heroY - 14, r: 65, color: '#51cf66', life: 0.22 });
+    for (const z of battle.zombies) {
+      if (z.hp > 0 && Math.abs(z.x - battle.heroX) < 140) {
+        z.x += 50;
+        z.stunTimer = 1.4;
+        damageZombie(z, (st.atk + st.def * 2) * def.mult, false, '#51cf66');
+      }
+    }
+  }
+}
+
+function updateCombat(dt) {
+  const st = getHeroStats();
+
+  if (battle.hitStop > 0) { battle.hitStop -= dt; return; }
+  if (battle.shake > 0) battle.shake = Math.max(0, battle.shake - dt * 28);
+  if (battle.blockFlash > 0) battle.blockFlash = Math.max(0, battle.blockFlash - dt);
+  if (battle.bowFlash > 0) battle.bowFlash = Math.max(0, battle.bowFlash - dt);
+  if (battle.warCryTimer > 0) battle.warCryTimer = Math.max(0, battle.warCryTimer - dt);
+  if (battle.atkTimer > 0) battle.atkTimer = Math.max(0, battle.atkTimer - dt);
+
+  for (const k in battle.skillCds) {
+    if (battle.skillCds[k] > 0) battle.skillCds[k] = Math.max(0, battle.skillCds[k] - dt);
+  }
+
+  if (battle.respawnTimer > 0) {
+    battle.respawnTimer -= dt;
+    if (battle.respawnTimer <= 0) {
+      battle.heroHp = st.maxHp;
+      setupWave(state.wave);
+      showToast('Kahraman yeniden doğdu!');
+    }
+    return;
+  }
+
+  battle.heroHp = Math.min(st.maxHp, battle.heroHp + st.regen * dt);
+
+  if (battle.waveSpawned < battle.waveTotal) {
+    battle.spawnTimer -= dt;
+    if (battle.spawnTimer <= 0) {
+      const isLastBoss = battle.isBossWave && (battle.waveSpawned === battle.waveTotal - 1);
+      spawnZombie(isLastBoss);
+      battle.waveSpawned++;
+      battle.spawnTimer = Math.max(0.28, 0.85 - state.wave * 0.015);
+      updateWaveBanner();
+    }
+  }
+
+  const aliveZombies = battle.zombies.filter(z => z.hp > 0);
+  aliveZombies.sort((a, b) => a.x - b.x);
+  const frontZombie = aliveZombies[0];
+  const inMelee = frontZombie && (frontZombie.x - battle.heroX <= 58);
+
+  if (!inMelee) battle.scroll += 125 * dt;
+
+  if (autoSkill && aliveZombies.length > 0) {
+    if (battle.skillCds.warcry <= 0 && aliveZombies.length >= 2) triggerSkill('warcry');
+    if (battle.skillCds.arrows <= 0 && aliveZombies.length >= 2) triggerSkill('arrows');
+    if (battle.skillCds.whirl <= 0 && inMelee) triggerSkill('whirl');
+    if (battle.skillCds.thunder <= 0 && aliveZombies.length >= 2) triggerSkill('thunder');
+    if (battle.skillCds.shield <= 0 && inMelee && battle.heroHp < st.maxHp * 0.75) triggerSkill('shield');
+  }
+
+  // Ranged Bow & Arrow Attack
+  battle.bowCd -= dt;
+  if (state.equipped.yay && aliveZombies.length > 0 && battle.bowCd <= 0) {
+    battle.bowCd = Math.max(0.32, 0.95 / (st.atkSpd * 0.85));
+    battle.bowFlash = 0.16;
+    SoundFX.bow();
+
+    const bowSt = ITEM_STYLES.yay[state.equipped.yay.styleId];
+    const count = bowSt.arrows;
+    for (let i = 0; i < count; i++) {
+      const target = aliveZombies[Math.min(i, aliveZombies.length - 1)];
+      battle.projectiles.push({
+        x: battle.heroX + 16,
+        y: battle.heroY - 18 - i * 4,
+        tx: target.x,
+        ty: target.y - 14,
+        target,
+        isArrow: true,
+        dmg: st.bowAtk * (i === 0 ? 1 : 0.7),
+        color: bowSt.gem || bowSt.edge,
+        spd: 440
+      });
+    }
+  }
+
+  // Melee Sword & Axe Attack
+  battle.atkCd -= dt;
+  if (inMelee && battle.atkCd <= 0) {
+    battle.atkCd = 1 / st.atkSpd;
+    battle.atkDur = Math.min(0.22, battle.atkCd * 0.8);
+    battle.atkTimer = battle.atkDur;
+
+    const isCrit = Math.random() * 100 < st.crit;
+    let dmg = st.atk * (0.92 + Math.random() * 0.16);
+    if (isCrit) {
+      dmg *= (st.critDmg / 100);
+      battle.hitStop = 0.02;
+      battle.shake = 3;
+      SoundFX.crit();
+    } else {
+      SoundFX.slash();
+      if (state.equipped.balta) SoundFX.axe();
+    }
+
+    const cleaveCount = state.equipped.balta ? 3 : 2;
+    const targets = aliveZombies.filter(z => z.x - battle.heroX <= 74).slice(0, cleaveCount);
+    battle.slashes.push({
+      x: battle.heroX + 32,
+      y: battle.heroY - 15,
+      r: state.equipped.balta ? 42 : 34,
+      color: isCrit ? '#ffd43b' : '#e7f5ff',
+      life: 0.13
+    });
+
+    targets.forEach((t, idx) => damageZombie(t, idx === 0 ? dmg : dmg * 0.65, isCrit));
+  }
+
+  // Deployed Companions
+  const deployedIds = Object.keys(state.pets).filter(id => state.pets[id].unlocked && state.pets[id].deployed);
+  deployedIds.forEach((pid) => {
+    const pDef = PET_DEFS.find(p => p.id === pid);
+    const pState = state.pets[pid];
+    battle.petCds[pid] -= dt;
+    if (battle.petCds[pid] <= 0 && aliveZombies.length > 0) {
+      battle.petCds[pid] = pDef.atkInterval;
+      const petDmg = st.atk * pDef.dmgMult * (1 + (pState.lv - 1) * 0.22);
+
+      if (pDef.projectile === 'heal') {
+        const healAmt = st.maxHp * (0.04 + pState.lv * 0.006);
+        battle.heroHp = Math.min(st.maxHp, battle.heroHp + healAmt);
+        addPopup(battle.heroX - 8, battle.heroY - 32, '+' + Math.round(healAmt), '#51cf66', 9);
+      }
+
+      const target = aliveZombies[0];
+      battle.projectiles.push({
+        x: battle.heroX - 10,
+        y: battle.heroY - 34,
+        tx: target.x,
+        ty: target.y - 14,
+        target,
+        dmg: petDmg,
+        kind: pDef.projectile,
+        color: pDef.color,
+        spd: 350
+      });
+    }
+  });
+
+  // Update Zombies
+  for (const z of aliveZombies) {
+    if (z.hitFlash > 0) z.hitFlash = Math.max(0, z.hitFlash - dt);
+    if (z.stunTimer > 0) { z.stunTimer -= dt; continue; }
+
+    const stopDist = z.type === 'spitter' ? 125 : 50;
+    if (z.x - battle.heroX > stopDist) {
+      z.x -= z.spd * dt;
+    } else {
+      z.atkCd -= dt;
+      if (z.atkCd <= 0) {
+        z.atkCd = z.type === 'runner' ? 0.75 : 1.05;
+        if (z.type === 'spitter') {
+          battle.projectiles.push({
+            x: z.x - 10, y: z.y - 16,
+            tx: battle.heroX, ty: battle.heroY - 14,
+            isEnemy: true, dmg: z.atk, color: '#20c997', spd: 225
+          });
+        } else {
+          hitHero(z.atk);
+        }
+      }
+    }
+  }
+
+  // Update Projectiles
+  for (let i = battle.projectiles.length - 1; i >= 0; i--) {
+    const p = battle.projectiles[i];
+    if (p.target && p.target.hp > 0 && !p.rainArea) {
+      p.tx = p.target.x;
+      p.ty = p.target.y - 14;
+    }
+    const dx = p.tx - p.x;
+    const dy = p.ty - p.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 14) {
+      if (p.isEnemy) {
+        hitHero(p.dmg);
+      } else if (p.rainArea) {
+        for (const z of aliveZombies) {
+          if (Math.abs(z.x - p.tx) < 28) damageZombie(z, p.dmg, false, p.color);
+        }
+      } else if (p.target && p.target.hp > 0) {
+        const isCrit = p.isArrow && (Math.random() * 100 < st.crit);
+        const finalDmg = isCrit ? p.dmg * (st.critDmg / 100) : p.dmg;
+        damageZombie(p.target, finalDmg, isCrit, p.color);
+        if (p.kind === 'quake' || p.kind === 'plasma') {
+          for (const z2 of aliveZombies) {
+            if (z2 !== p.target && Math.abs(z2.x - p.target.x) < 52) damageZombie(z2, p.dmg * 0.55, false, p.color);
+          }
+        }
+      }
+      battle.projectiles.splice(i, 1);
+    } else {
+      p.vx = (dx / dist) * p.spd;
+      p.vy = (dy / dist) * p.spd;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+    }
+  }
+
+  battle.zombies = battle.zombies.filter(z => z.hp > 0);
+  if (battle.waveSpawned >= battle.waveTotal && battle.zombies.length === 0) onWaveCleared();
+
+  for (let i = battle.slashes.length - 1; i >= 0; i--) {
+    battle.slashes[i].life -= dt;
+    if (battle.slashes[i].life <= 0) battle.slashes.splice(i, 1);
+  }
+  for (let i = battle.particles.length - 1; i >= 0; i--) {
+    const pt = battle.particles[i];
+    pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 240 * dt; pt.life -= dt;
+    if (pt.life <= 0) battle.particles.splice(i, 1);
+  }
+  for (let i = battle.popups.length - 1; i >= 0; i--) {
+    const pop = battle.popups[i];
+    pop.y -= 32 * dt; pop.life -= dt;
+    if (pop.life <= 0) battle.popups.splice(i, 1);
+  }
+}
+
+function hitHero(rawAtk) {
+  const st = getHeroStats();
+  const reduced = Math.max(1, rawAtk - st.def * 0.55);
+  battle.heroHp -= reduced;
+  if (state.equipped.kalkan) { battle.blockFlash = 0.08; SoundFX.block(); }
+  addPopup(battle.heroX - 6, battle.heroY - 38, '-' + Math.round(reduced), '#ff6b6b', 10);
+
+  if (battle.heroHp <= 0) {
+    battle.heroHp = 0;
+    battle.respawnTimer = 1.4;
+    addPopup(battle.heroX, battle.heroY - 48, 'DÜŞTÜN!', '#ff4d4f', 12);
+  }
+}
+
+function onWaveCleared() {
+  const chestReward = battle.isBossWave ? 2 : 1;
+  const stoneReward = 3 + Math.floor(state.wave * 0.8) + (battle.isBossWave ? 8 : 0);
+  state.chests += chestReward;
+  state.stones += stoneReward;
+
+  showToast(`Dalga ${state.wave} geçildi! +${chestReward} Sandık, +${stoneReward} 💎`);
+  setupWave(state.wave + 1);
+  saveGame();
+  renderBadges();
+  if (activeTab === 'chest') renderChestTab();
+}
+
+/* ==========================================================================
+   7. BATTLEFIELD CANVAS RENDERING
+   ========================================================================== */
+function renderBattleCanvas(time) {
+  const w = canvas.width;
+  const h = canvas.height;
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+
+  if (battle.shake > 0) {
+    ctx.translate((Math.random() - 0.5) * battle.shake, (Math.random() - 0.5) * battle.shake);
+  }
+
+  const biome = Math.floor((state.wave - 1) / 5) % 4;
+  const skies = [
+    ['#10182b', '#1f2d4d'],
+    ['#261429', '#4a1c40'],
+    ['#0e2421', '#1b4332'],
+    ['#2b1212', '#591616']
+  ];
+  const grad = ctx.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, skies[biome][0]);
+  grad.addColorStop(1, skies[biome][1]);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.fillStyle = biome === 3 ? '#ff6b6b' : '#fff3bf';
+  ctx.fillRect(w - 75, 44, 20, 20);
+
+  ctx.fillStyle = 'rgba(10, 14, 24, 0.55)';
+  const mOff = (battle.scroll * 0.15) % 140;
+  for (let x = -140; x < w + 140; x += 140) {
+    const mx = Math.floor(x - mOff);
+    ctx.beginPath();
+    ctx.moveTo(mx, h - 58);
+    ctx.lineTo(mx + 70, h - 120);
+    ctx.lineTo(mx + 140, h - 58);
+    ctx.fill();
+  }
+
+  const groundY = h - 58;
+  ctx.fillStyle = '#1b2234';
+  ctx.fillRect(0, groundY, w, 58);
+  ctx.fillStyle = biome === 2 ? '#2b8a3e' : (biome === 3 ? '#a61e4d' : '#36415e');
+  ctx.fillRect(0, groundY, w, 4);
+
+  const gOff = battle.scroll % 32;
+  ctx.fillStyle = '#283149';
+  for (let x = -32; x < w + 32; x += 32) {
+    ctx.fillRect(Math.floor(x - gOff), groundY + 10, 10, 4);
+  }
+
+  const deployedIds = Object.keys(state.pets).filter(id => state.pets[id].unlocked && state.pets[id].deployed);
+  deployedIds.forEach((pid, idx) => {
+    drawPetSprite(ctx, pid, battle.heroX - 30 - idx * 20, battle.heroY - 24 - (idx % 2) * 12, 2.3, time);
+  });
+
+  if (battle.respawnTimer <= 0) {
+    drawHeroSprite(ctx, battle.heroX, battle.heroY, 2.7, {
+      moving: battle.zombies.every(z => z.x - battle.heroX > 58),
+      atkTimer: battle.atkTimer,
+      atkDur: battle.atkDur,
+      blockFlash: battle.blockFlash,
+      bowFlash: battle.bowFlash,
+      warCry: battle.warCryTimer > 0
+    }, state.equipped, time);
+  }
+
+  for (const z of battle.zombies) drawZombieSprite(ctx, z, time);
+
+  for (const p of battle.projectiles) {
+    if (p.isArrow) {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(Math.atan2(p.vy || 0, p.vx || 1));
+      px(ctx, -8, -1, 14, 2, '#deb887');
+      px(ctx, 5, -2.5, 4, 5, p.color);
+      px(ctx, -9, -2.5, 3, 5, '#fff');
+      ctx.restore();
+    } else {
+      ctx.fillStyle = p.color;
+      ctx.fillRect(Math.round(p.x - 4), Math.round(p.y - 4), 8, 8);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(Math.round(p.x - 2), Math.round(p.y - 2), 4, 4);
+    }
+  }
+
+  for (const sl of battle.slashes) {
+    ctx.save();
+    ctx.strokeStyle = sl.color;
+    ctx.lineWidth = sl.bolt ? 4 : 3;
+    if (sl.bolt) {
+      ctx.beginPath();
+      ctx.moveTo(sl.x, 0);
+      ctx.lineTo(sl.x - 8, sl.y + 25);
+      ctx.lineTo(sl.x + 8, sl.y + 50);
+      ctx.lineTo(sl.x, sl.y + 75);
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.arc(sl.x, sl.y, sl.r, -0.9, 0.9);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  for (const pt of battle.particles) {
+    ctx.fillStyle = pt.color;
+    ctx.fillRect(Math.round(pt.x), Math.round(pt.y), pt.size, pt.size);
+  }
+
+  ctx.textAlign = 'center';
+  for (const pop of battle.popups) {
+    ctx.font = `bold ${pop.size}px "Silkscreen", monospace`;
+    ctx.fillStyle = '#000';
+    ctx.fillText(pop.text, Math.round(pop.x) + 1, Math.round(pop.y) + 1);
+    ctx.fillStyle = pop.color;
+    ctx.fillText(pop.text, Math.round(pop.x), Math.round(pop.y));
+  }
+
+  ctx.restore();
+}
+
+/* ==========================================================================
+   8. UI RENDERING FOR ALL 5 TABS (WITH 550 COLLECTION & STRICT DROPS)
+   ========================================================================== */
+function formatNum(n) {
+  if (n >= 1e9) return (n / 1e9).toFixed(2) + 'B';
+  if (n >= 1e6) return (n / 1e6).toFixed(2) + 'M';
+  if (n >= 1e4) return (n / 1e3).toFixed(1) + 'K';
+  return Math.floor(n).toLocaleString('tr-TR');
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+function switchTab(tab) {
+  activeTab = tab;
+  SoundFX.click();
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === 'tab-' + tab));
+  renderAll();
+}
+
+function toggleAutoSkill() {
+  autoSkill = !autoSkill;
+  const b = document.getElementById('btnAutoSkill');
+  b.textContent = 'OTO: ' + (autoSkill ? 'AÇIK' : 'KAPALI');
+  b.classList.toggle('active', autoSkill);
+}
+
+function cycleSpeed() {
+  const speeds = [1, 1.5, 2];
+  gameSpeed = speeds[(speeds.indexOf(gameSpeed) + 1) % speeds.length];
+  document.getElementById('btnSpeed').textContent = 'HIZ: ' + gameSpeed + 'x';
+}
+
+function toggleSound() {
+  const next = !SoundFX.isEnabled();
+  SoundFX.setEnabled(next);
+  const b = document.getElementById('btnSound');
+  b.textContent = 'SES: ' + (next ? 'AÇIK' : 'KAPALI');
+  b.classList.toggle('active', next);
+}
+
+function setBuyMult(m) {
+  buyMult = m;
+  ['mult1', 'mult10', 'multMax'].forEach(id => document.getElementById(id).classList.remove('active'));
+  document.getElementById(m === 1 ? 'mult1' : (m === 10 ? 'mult10' : 'multMax')).classList.add('active');
+  renderStatsTab();
+}
+
+function getStatCost(key, lv) {
+  const bases = { atk: 15, bowAtk: 15, hp: 14, regen: 16, crit: 25, critDmg: 22, atkSpd: 28, def: 16 };
+  return Math.round(bases[key] * Math.pow(1.17, lv - 1));
+}
+
+function calcBulkStat(key) {
+  let lv = state.stats[key];
+  let totalCost = 0, count = 0;
+  const limit = buyMult === 'MAX' ? 500 : buyMult;
+  while (count < limit) {
+    const c = getStatCost(key, lv);
+    if (buyMult === 'MAX' && totalCost + c > state.gold && count > 0) break;
+    totalCost += c; lv++; count++;
+    if (buyMult !== 'MAX' && count >= limit) break;
+  }
+  return { count, totalCost };
+}
+
+function upgradeStat(key) {
+  const { count, totalCost } = calcBulkStat(key);
+  if (count <= 0 || state.gold < totalCost) return;
+  state.gold -= totalCost;
+  state.stats[key] += count;
+  SoundFX.click();
+  saveGame();
+  renderStatsTab();
+  updateHud();
+}
+
+function renderStatsTab() {
+  const st = getHeroStats();
+  const defs = [
+    { key: 'atk',     name: 'Yakın Saldırı',   val: formatNum(st.atk) },
+    { key: 'bowAtk',  name: 'Okçuluk Gücü',    val: formatNum(st.bowAtk) },
+    { key: 'hp',      name: 'Maksimum Can',    val: formatNum(st.maxHp) },
+    { key: 'regen',   name: 'Can Yenileme',    val: formatNum(st.regen) + '/sn' },
+    { key: 'crit',    name: 'Kritik Şans',     val: st.crit.toFixed(1) + '%' },
+    { key: 'critDmg', name: 'Kritik Hasar',    val: Math.round(st.critDmg) + '%' },
+    { key: 'atkSpd',  name: 'Saldırı Hızı',    val: st.atkSpd.toFixed(2) + '/sn' },
+    { key: 'def',     name: 'Zırh & Blok',     val: formatNum(st.def) }
+  ];
+
+  const grid = document.getElementById('statGrid');
+  grid.innerHTML = '';
+  for (const d of defs) {
+    const { count, totalCost } = calcBulkStat(d.key);
+    const canAfford = state.gold >= totalCost && count > 0;
+    const card = document.createElement('div');
+    card.className = 'stat-card';
+    card.innerHTML = `
+      <div class="stat-info">
+        <h4>${d.name} <span style="color:var(--gold);font-size:9px;">Sv.${state.stats[d.key]}</span></h4>
+        <p>Mevcut: <span class="stat-val">${d.val}</span></p>
+      </div>
+      <button class="action-btn" ${canAfford ? '' : 'disabled'} onclick="upgradeStat('${d.key}')">
+        +${count} SV<br>${formatNum(totalCost)} 🪙
+      </button>
+    `;
+    grid.appendChild(card);
+  }
+}
+
+function renderHeroTab() {
+  const st = getHeroStats();
+  document.getElementById('sheetLv').textContent = state.heroLv;
+  document.getElementById('heroDiscoveredText').textContent = state.discovered.length;
+
+  const hCan = document.getElementById('heroSheetCanvas');
+  const hCtx = hCan.getContext('2d');
+  hCtx.clearRect(0, 0, hCan.width, hCan.height);
+  drawHeroSprite(hCtx, hCan.width / 2, hCan.height - 54, 4.6, {
+    moving: false, atkTimer: 0, atkDur: 0.2, blockFlash: 0, bowFlash: 0, warCry: false
+  }, state.equipped, performance.now() / 1000);
+
+  const rows = [
+    ['Savaş Gücü', formatNum(st.combatPower)],
+    ['Yakın Hasar', formatNum(st.atk)],
+    ['Ok Hasarı', `${formatNum(st.bowAtk)} (${st.arrowCount}x Ok)`],
+    ['Maks Can', formatNum(st.maxHp)],
+    ['Can Yenileme', formatNum(st.regen) + '/sn'],
+    ['Zırh & Blok', formatNum(st.def)],
+    ['Kritik Şans', st.crit.toFixed(1) + '%'],
+    ['Kritik Hasar', Math.round(st.critDmg) + '%'],
+    ['Saldırı Hızı', st.atkSpd.toFixed(2) + '/sn'],
+    ['Mevcut Dalga', 'Dalga ' + state.wave]
+  ];
+  document.getElementById('heroSummaryTable').innerHTML = rows.map(
+    r => `<div class="sum-row"><span style="color:var(--text-dim);">${r[0]}</span><strong style="color:#fff;">${r[1]}</strong></div>`
+  ).join('');
+}
+
+function renderEquipTab() {
+  document.getElementById('discoveredCountText').textContent = state.discovered.length;
+
+  for (const slot of SLOT_ORDER) {
+    const box = document.getElementById('slot-' + slot);
+    const it = state.equipped[slot];
+    box.className = 'slot-box' + (it ? ' r-' + it.rarityId : '') + (it && it.uid === selectedItemUid ? ' selected' : '');
+    box.innerHTML = `<span class="slot-tag">${SLOTS[slot].name}</span>`;
+    if (it) {
+      const c = document.createElement('canvas');
+      c.width = 32; c.height = 32;
+      drawItemIcon(c, it);
+      box.appendChild(c);
+      box.innerHTML += `<span class="slot-tier">T${it.styleId + 1}</span>`;
+      if (it.upgLv > 0) {
+        const lv = document.createElement('span');
+        lv.className = 'slot-lv';
+        lv.textContent = '+' + it.upgLv;
+        box.appendChild(lv);
+      }
+    }
+  }
+
+  const pCan = document.getElementById('previewCanvas');
+  const pCtx = pCan.getContext('2d');
+  pCtx.clearRect(0, 0, pCan.width, pCan.height);
+  drawHeroSprite(pCtx, pCan.width / 2, pCan.height - 62, 4.4, {
+    moving: false, atkTimer: 0, atkDur: 0.2, blockFlash: 0, bowFlash: 0, warCry: false
+  }, state.equipped, performance.now() / 1000);
+
+  const invGrid = document.getElementById('invGrid');
+  invGrid.innerHTML = '';
+  document.getElementById('invCountText').textContent = state.inventory.length;
+  state.inventory.sort((a, b) => getItemScore(b) - getItemScore(a));
+
+  for (const it of state.inventory) {
+    const cell = document.createElement('div');
+    cell.className = `slot-box r-${it.rarityId}` + (it.uid === selectedItemUid ? ' selected' : '');
+    const c = document.createElement('canvas');
+    c.width = 32; c.height = 32;
+    drawItemIcon(c, it);
+    cell.appendChild(c);
+    cell.innerHTML += `<span class="slot-tier">T${it.styleId + 1}</span>`;
+    cell.innerHTML += `<span class="slot-tag">${SLOTS[it.slot].name}</span>`;
+    if (it.upgLv > 0) cell.innerHTML += `<span class="slot-lv">+${it.upgLv}</span>`;
+    cell.onclick = () => { selectedItemUid = it.uid; SoundFX.click(); renderEquipTab(); };
+    invGrid.appendChild(cell);
+  }
+
+  renderInspector();
+}
+
+function selectSlot(slot) {
+  const it = state.equipped[slot];
+  if (it) { selectedItemUid = it.uid; SoundFX.click(); renderEquipTab(); }
+  else showToast(SLOTS[slot].name + ' yuvası boş.');
+}
+
+function findItemByUid(uid) {
+  if (!uid) return null;
+  for (const s of SLOT_ORDER) {
+    if (state.equipped[s] && state.equipped[s].uid === uid) return { item: state.equipped[s], isEquipped: true };
+  }
+  const idx = state.inventory.findIndex(x => x.uid === uid);
+  if (idx >= 0) return { item: state.inventory[idx], isEquipped: false, invIdx: idx };
+  return null;
+}
+
+function renderInspector() {
+  const card = document.getElementById('inspectorCard');
+  const found = findItemByUid(selectedItemUid);
+  if (!found) {
+    card.innerHTML = `<div style="font-size:9.5px;color:var(--text-dim);">Özelliklerini görmek ve geliştirmek için bir eşya seç.</div>`;
+    return;
+  }
+
+  const { item, isEquipped } = found;
+  const stDef = SLOTS[item.slot];
+  const rDef = RARITIES[item.rarityId];
+  const styleObj = ITEM_STYLES[item.slot][item.styleId];
+  const val = getItemPower(item);
+  const upgGold = Math.round(45 * Math.pow(1.45, item.upgLv) * (1 + item.rarityId * 0.6) * (1 + item.styleId * 0.08));
+  const upgStone = 2 + item.upgLv * 2 + item.rarityId * 2;
+  const canUpg = state.gold >= upgGold && state.stones >= upgStone;
+
+  let diffHtml = '';
+  if (!isEquipped) {
+    const curEq = state.equipped[item.slot];
+    const diff = val - (curEq ? getItemPower(curEq) : 0);
+    diffHtml = `<span style="color:${diff >= 0 ? '#51cf66' : '#ff6b6b'};margin-left:5px;">(${diff >= 0 ? '+' : ''}${formatNum(diff)})</span>`;
+  }
+
+  const extraTag = item.slot === 'yay' ? ` • ${styleObj.arrows}x Ok` : '';
+
+  card.innerHTML = `
+    <div class="inspector-main">
+      <div class="slot-box r-${item.rarityId}" style="cursor:default;"><canvas id="inspIcon" width="36" height="36"></canvas></div>
+      <div>
+        <div class="t-${item.rarityId}" style="font-size:10.5px;font-weight:bold;">
+          ${styleObj.name} ${item.upgLv > 0 ? '+' + item.upgLv : ''}
+        </div>
+        <div style="font-size:8.5px;color:var(--text-dim);margin:2px 0;">
+          [${rDef.name}] • Model ${item.styleId + 1}/55 • ${stDef.name}${extraTag}
+        </div>
+        <div style="font-size:9.5px;color:#fff;">
+          ${stDef.statLabel}: <strong style="color:var(--xp);">+${formatNum(val)}</strong> ${diffHtml}
+        </div>
+      </div>
+    </div>
+    <div class="inspector-actions">
+      <button class="action-btn blue-btn" ${canUpg ? '' : 'disabled'} onclick="upgradeSelectedItem()">
+        GELİŞTİR (+1)<br>${formatNum(upgGold)} 🪙 / ${upgStone} 💎
+      </button>
+      ${isEquipped
+        ? `<button class="action-btn" onclick="unequipSelected()">ÇIKAR</button>`
+        : `<button class="action-btn gold-btn" onclick="equipSelected()">KUŞAN</button>
+           <button class="action-btn red-btn" onclick="salvageSingleSelected()">ERİT (+${2 + item.rarityId * 4} 💎)</button>`
+      }
+    </div>
+  `;
+  drawItemIcon(document.getElementById('inspIcon'), item);
+}
+
+function upgradeSelectedItem() {
+  const found = findItemByUid(selectedItemUid);
+  if (!found) return;
+  const { item } = found;
+  const upgGold = Math.round(45 * Math.pow(1.45, item.upgLv) * (1 + item.rarityId * 0.6) * (1 + item.styleId * 0.08));
+  const upgStone = 2 + item.upgLv * 2 + item.rarityId * 2;
+  if (state.gold < upgGold || state.stones < upgStone) return;
+
+  state.gold -= upgGold;
+  state.stones -= upgStone;
+  item.upgLv++;
+  SoundFX.levelUp();
+  saveGame();
+  renderEquipTab();
+  updateHud();
+}
+
+function equipSelected() {
+  const found = findItemByUid(selectedItemUid);
+  if (!found || found.isEquipped) return;
+  const { item, invIdx } = found;
+  const old = state.equipped[item.slot];
+  state.inventory.splice(invIdx, 1);
+  if (old) state.inventory.push(old);
+  state.equipped[item.slot] = item;
+  SoundFX.click();
+  saveGame();
+  renderEquipTab();
+  renderBadges();
+}
+
+function unequipSelected() {
+  const found = findItemByUid(selectedItemUid);
+  if (!found || !found.isEquipped) return;
+  if (state.inventory.length >= 80) { showToast('Çanta dolu!'); return; }
+  state.equipped[found.item.slot] = null;
+  state.inventory.push(found.item);
+  SoundFX.click();
+  saveGame();
+  renderEquipTab();
+  renderBadges();
+}
+
+function salvageSingleSelected() {
+  const found = findItemByUid(selectedItemUid);
+  if (!found || found.isEquipped) return;
+  const { item, invIdx } = found;
+  state.inventory.splice(invIdx, 1);
+  state.stones += 2 + item.rarityId * 4 + item.upgLv * 2;
+  selectedItemUid = null;
+  SoundFX.click();
+  saveGame();
+  renderEquipTab();
+  renderBadges();
+  updateHud();
+}
+
+function equipAllBest() {
+  let changed = false;
+  for (const slot of SLOT_ORDER) {
+    const candidates = state.inventory.filter(x => x.slot === slot);
+    if (!candidates.length) continue;
+    candidates.sort((a, b) => getItemScore(b) - getItemScore(a));
+    const best = candidates[0];
+    const cur = state.equipped[slot];
+    if (!cur || getItemScore(best) > getItemScore(cur)) {
+      state.inventory.splice(state.inventory.indexOf(best), 1);
+      if (cur) state.inventory.push(cur);
+      state.equipped[slot] = best;
+      changed = true;
+    }
+  }
+  if (changed) {
+    SoundFX.levelUp();
+    showToast('En güçlü eşyalar kuşanıldı!');
+    saveGame();
+    renderEquipTab();
+    renderBadges();
+  } else {
+    showToast('Zaten en iyi eşyalar kuşanılı.');
+  }
+}
+
+function salvageUnused() {
+  if (!state.inventory.length) return;
+  let stonesGained = 0;
+  for (const it of state.inventory) stonesGained += 2 + it.rarityId * 4 + it.upgLv * 2;
+  const count = state.inventory.length;
+  state.inventory = [];
+  state.stones += stonesGained;
+  selectedItemUid = null;
+  SoundFX.click();
+  showToast(`${count} eşya eritildi: +${stonesGained} 💎`);
+  saveGame();
+  renderEquipTab();
+  renderBadges();
+  updateHud();
+}
+
+/* ==========================================================================
+   9. CHEST SYSTEM (STRICT 6-TIER RARITY & WEIGHTED 1-55 MODEL ROLLS)
+   ========================================================================== */
+function drawChestGraphic(shake = false) {
+  const c = document.getElementById('chestCanvas');
+  if (shake) { c.classList.remove('chest-shake'); void c.offsetWidth; c.classList.add('chest-shake'); }
+  const cx = c.getContext('2d');
+  cx.imageSmoothingEnabled = false;
+  cx.clearRect(0, 0, c.width, c.height);
+  const s = 3.5;
+  px(cx, 4 * s, 6 * s, 16 * s, 11 * s, '#8d5b3c');
+  px(cx, 5 * s, 7 * s, 14 * s, 9 * s, '#a9714b');
+  px(cx, 4 * s, 5 * s, 16 * s, 2 * s, '#ffd43b');
+  px(cx, 4 * s, 10 * s, 16 * s, 2 * s, '#ffd43b');
+  px(cx, 4 * s, 16 * s, 16 * s, 2 * s, '#ffd43b');
+  px(cx, 10 * s, 9 * s, 4 * s, 4 * s, '#fff3bf');
+}
+
+function getChestBuyCost() {
+  return Math.round(240 + state.wave * 50);
+}
+
+function buyChestWithGold() {
+  const cost = getChestBuyCost();
+  if (state.gold < cost) return;
+  state.gold -= cost;
+  state.chests++;
+  SoundFX.click();
+  saveGame();
+  renderChestTab();
+  renderBadges();
+  updateHud();
+}
+
+function rollRandomItem() {
+  const slot = SLOT_ORDER[Math.floor(Math.random() * SLOT_ORDER.length)];
+
+  // 1. Strict 6-tier rarity roll (Sıradan %62, Nadir %24, Epik %9.5, Efsanevi %3.4, Mitik %0.95, Kadim %0.15)
+  const totalW = RARITIES.reduce((s, r) => s + r.weight, 0);
+  let r = Math.random() * totalW;
+  let rarityId = 0;
+  for (const rar of RARITIES) {
+    if (r < rar.weight) { rarityId = rar.id; break; }
+    r -= rar.weight;
+  }
+
+  // 2. Weighted 1..55 Model Roll (higher tiers are exponentially rarer, unlocked gradually with wave + lucky jackpot!)
+  const softCap = Math.min(ITEMS_PER_SLOT - 1, 5 + Math.floor(state.wave * 1.4));
+  // Cubic bias toward lower models so Model 40-55 feels genuinely rare & exciting
+  const bias = Math.pow(Math.random(), 2.35);
+  let styleId = Math.floor(bias * (softCap + 1));
+
+  // Rare jackpot chance (4%) to pull from all 55 models regardless of wave!
+  if (Math.random() < 0.04) {
+    styleId = Math.floor(Math.pow(Math.random(), 2.1) * ITEMS_PER_SLOT);
+  }
+
+  return createItem(slot, styleId, rarityId, 0);
+}
+
+function openChest() {
+  if (state.chests <= 0) return;
+  if (state.inventory.length >= 74) { showToast('Çantan dolu! Önce fazlaları erit.'); return; }
+
+  state.chests--;
+  drawChestGraphic(true);
+
+  const dropCount = 2 + Math.floor(Math.random() * 7); // 2 to 8 variable drops
+  lastChestLoot = [];
+  let maxRarityDropped = 0;
+
+  for (let i = 0; i < dropCount; i++) {
+    const it = rollRandomItem();
+    state.inventory.push(it);
+    lastChestLoot.push(it);
+    if (it.rarityId > maxRarityDropped) maxRarityDropped = it.rarityId;
+  }
+
+  if (maxRarityDropped >= 3) {
+    SoundFX.rareDrop();
+    const rName = RARITIES[maxRarityDropped].name.toUpperCase();
+    showToast(`✨ HARİKA! ${rName} EŞYA BULDUN!`);
+  } else {
+    SoundFX.chest();
+  }
+
+  saveGame();
+  renderChestTab();
+  renderBadges();
+}
+
+function renderChestTab() {
+  drawChestGraphic(false);
+  document.getElementById('chestCountLarge').textContent = state.chests;
+  const openBtn = document.getElementById('btnOpenChest');
+  openBtn.textContent = `SANDIK AÇ (${state.chests})`;
+  openBtn.disabled = state.chests <= 0;
+
+  const buyCost = getChestBuyCost();
+  document.getElementById('chestBuyCost').textContent = formatNum(buyCost);
+  document.getElementById('btnBuyChest').disabled = state.gold < buyCost;
+
+  const summary = document.getElementById('lootSummary');
+  const grid = document.getElementById('lootRevealGrid');
+  grid.innerHTML = '';
+
+  if (lastChestLoot.length > 0) {
+    summary.style.display = 'block';
+    summary.textContent = `🎉 Sandıktan ${lastChestLoot.length} adet eşya çıktı! (Keşfedilen: ${state.discovered.length}/550)`;
+    lastChestLoot.forEach((it, idx) => {
+      const styleObj = ITEM_STYLES[it.slot][it.styleId];
+      const rDef = RARITIES[it.rarityId];
+      const stDef = SLOTS[it.slot];
+
+      let glowClass = '';
+      if (it.rarityId === 3) glowClass = 'glow-legendary';
+      else if (it.rarityId === 4) glowClass = 'glow-mythic';
+      else if (it.rarityId === 5) glowClass = 'glow-ancient';
+
+      const card = document.createElement('div');
+      card.className = `loot-card r-${it.rarityId} ${glowClass}`;
+      card.style.animationDelay = `${idx * 0.05}s`;
+      card.innerHTML = `
+        <canvas width="36" height="36"></canvas>
+        <div class="t-${it.rarityId}" style="font-size:8.5px;font-weight:bold;margin-top:3px;">${styleObj.name}</div>
+        <div style="font-size:7.5px;color:var(--text-dim);">${rDef.name} • M${it.styleId + 1}</div>
+        <div style="font-size:8.5px;color:var(--xp);margin-top:2px;">+${formatNum(getItemPower(it))} ${stDef.statLabel}</div>
+      `;
+      drawItemIcon(card.querySelector('canvas'), it);
+      grid.appendChild(card);
+    });
+  } else {
+    summary.style.display = 'none';
+  }
+}
+
+/* ==========================================================================
+   10. COMPANIONS TAB & MAIN LOOP
+   ========================================================================== */
+function renderPetsTab() {
+  const deployedCount = Object.values(state.pets).filter(p => p.unlocked && p.deployed).length;
+  document.getElementById('activePetCount').textContent = deployedCount;
+  const grid = document.getElementById('petGrid');
+  grid.innerHTML = '';
+
+  PET_DEFS.forEach((pDef, idx) => {
+    const pSt = state.pets[pDef.id];
+    const unlockCost = 15 + idx * 25;
+    const lvUpCost = Math.round(120 * Math.pow(1.45, pSt.lv - 1) * (1 + idx * 0.4));
+    const passiveVal = (pDef.baseVal + (pSt.lv - 1) * pDef.perLv).toFixed(1);
+
+    const card = document.createElement('div');
+    card.className = 'pet-card' + (pSt.deployed ? ' deployed' : '');
+    card.innerHTML = `
+      <div class="pet-header">
+        <div class="pet-preview"><canvas width="44" height="44"></canvas></div>
+        <div>
+          <div style="font-size:10.5px;font-weight:bold;color:${pDef.color};">
+            ${pDef.name} ${pSt.unlocked ? `<span style="color:#fff;font-size:9px;">Sv.${pSt.lv}</span>` : ''}
+          </div>
+          <div style="font-size:8.5px;color:var(--xp);margin:2px 0;">Pasif: +${passiveVal}% ${pDef.passiveLabel}</div>
+          <div style="font-size:8px;color:var(--text-dim);">${pDef.desc}</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:5px;justify-content:flex-end;">
+        ${!pSt.unlocked
+          ? `<button class="action-btn gold-btn" ${state.souls >= unlockCost ? '' : 'disabled'} onclick="unlockPet('${pDef.id}', ${unlockCost})">KİLİDİ AÇ (${unlockCost} 🔮)</button>`
+          : `<button class="action-btn ${pSt.deployed ? 'red-btn' : ''}" onclick="toggleDeployPet('${pDef.id}')">${pSt.deployed ? 'GERİ ÇEK' : 'SAHAYA ÇAĞIR'}</button>
+             <button class="action-btn blue-btn" ${state.gold >= lvUpCost ? '' : 'disabled'} onclick="levelUpPet('${pDef.id}', ${lvUpCost})">GÜÇLENDİR (${formatNum(lvUpCost)} 🪙)</button>`
+        }
+      </div>
+    `;
+    drawPetSprite(card.querySelector('canvas').getContext('2d'), pDef.id, 22, 26, 2.3, 0);
+    grid.appendChild(card);
+  });
+}
+
+function unlockPet(id, cost) {
+  if (state.souls < cost) return;
+  state.souls -= cost;
+  state.pets[id].unlocked = true;
+  if (Object.values(state.pets).filter(p => p.unlocked && p.deployed).length < 3) state.pets[id].deployed = true;
+  SoundFX.levelUp();
+  saveGame();
+  renderPetsTab();
+  updateHud();
+}
+
+function toggleDeployPet(id) {
+  const p = state.pets[id];
+  if (!p.unlocked) return;
+  if (p.deployed) p.deployed = false;
+  else {
+    if (Object.values(state.pets).filter(x => x.unlocked && x.deployed).length >= 3) {
+      showToast('En fazla 3 yoldaş savaşabilir!');
+      return;
+    }
+    p.deployed = true;
+  }
+  SoundFX.click();
+  saveGame();
+  renderPetsTab();
+}
+
+function levelUpPet(id, cost) {
+  if (state.gold < cost) return;
+  state.gold -= cost;
+  state.pets[id].lv++;
+  SoundFX.levelUp();
+  saveGame();
+  renderPetsTab();
+  updateHud();
+}
+
+function buildSkillButtons() {
+  const bar = document.getElementById('skillBar');
+  bar.innerHTML = '';
+  for (const sk of SKILL_DEFS) {
+    const btn = document.createElement('button');
+    btn.className = 'skill-btn';
+    btn.onclick = () => triggerSkill(sk.id);
+    btn.innerHTML = `
+      <div class="skill-cd" id="skcd-${sk.id}" style="height:0%;"></div>
+      <div class="skill-icon">${sk.icon}</div>
+      <div class="skill-name">${sk.name}</div>
+    `;
+    bar.appendChild(btn);
+  }
+}
+
+function updateHud() {
+  const st = getHeroStats();
+  document.getElementById('hudLv').textContent = state.heroLv;
+  document.getElementById('hudGold').textContent = formatNum(state.gold);
+  document.getElementById('hudStone').textContent = formatNum(state.stones);
+  document.getElementById('hudSoul').textContent = formatNum(state.souls);
+  document.getElementById('hudPower').textContent = formatNum(st.combatPower);
+
+  const hpPct = Math.max(0, Math.min(100, (battle.heroHp / st.maxHp) * 100));
+  document.getElementById('hudHpText').textContent = `${formatNum(battle.heroHp)}/${formatNum(st.maxHp)}`;
+  document.getElementById('hudHpBar').style.width = hpPct + '%';
+
+  const xpPct = Math.min(100, (state.heroXp / getXpReq(state.heroLv)) * 100);
+  document.getElementById('hudXpText').textContent = Math.floor(xpPct) + '%';
+  document.getElementById('hudXpBar').style.width = xpPct + '%';
+
+  for (const sk of SKILL_DEFS) {
+    const el = document.getElementById('skcd-' + sk.id);
+    if (el) el.style.height = Math.min(100, (battle.skillCds[sk.id] / sk.cd) * 100) + '%';
+  }
+}
+
+function updateWaveBanner() {
+  const title = document.getElementById('waveTitle');
+  title.textContent = battle.isBossWave ? `👑 BOSS DALGA ${state.wave}` : `DALGA ${state.wave}`;
+  title.classList.toggle('boss', battle.isBossWave);
+  document.getElementById('waveBar').style.width = Math.min(100, (battle.waveKilled / Math.max(1, battle.waveTotal)) * 100) + '%';
+  document.getElementById('waveSub').textContent = `${battle.waveKilled}/${battle.waveTotal}`;
+}
+
+function renderBadges() {
+  document.getElementById('invBadge').textContent = state.inventory.length;
+  document.getElementById('chestBadge').textContent = state.chests;
+}
+
+function renderAll() {
+  updateHud();
+  updateWaveBanner();
+  renderBadges();
+  if (activeTab === 'stats') renderStatsTab();
+  else if (activeTab === 'hero') renderHeroTab();
+  else if (activeTab === 'equip') renderEquipTab();
+  else if (activeTab === 'chest') renderChestTab();
+  else if (activeTab === 'pets') renderPetsTab();
+}
+
+let lastTime = performance.now();
+let uiSyncTimer = 0;
+
+function gameLoop(now) {
+  const rawDt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  updateCombat(rawDt * gameSpeed);
+  renderBattleCanvas(now / 1000);
+  updateHud();
+
+  uiSyncTimer += rawDt;
+  if (uiSyncTimer >= 0.4) {
+    uiSyncTimer = 0;
+    if (activeTab === 'stats') renderStatsTab();
+    else if (activeTab === 'hero') renderHeroTab();
+    else if (activeTab === 'equip') renderEquipTab();
+  }
+  requestAnimationFrame(gameLoop);
+}
+
+window.onload = function () {
+  loadGame();
+  resizeCanvas();
+  buildSkillButtons();
+  setupWave(state.wave);
+  renderAll();
+  setInterval(saveGame, 5000);
+  requestAnimationFrame(gameLoop);
+};
+</script>
+</body>
+</html>
